@@ -1,0 +1,30 @@
+missing before: a ka sa ma ra i ko
+a: added -1 , file there -1 
+ka: added -1 , file there -1 
+sa: added -1 , file there -1 
+ma: added -1 , file there -1 
+ra: added -1 , file there -1 
+i: added -1 , file there -1 
+missing after: ko
+not a sound:  0  not a WAV file: nothing.wav
+# lyricvox voicebank
+a line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+ka line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+sa line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+ma line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+ra line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+i line 1  offset ok, vowel ok, consonant part ok, vowel after the start -1 
+loaded-1  6  testbank ka
+the pitch of ka: ok
+rendered 253220 , missing: ni
+ka C4: pitch ok, sound to the end ok
+sa D4: pitch ok, sound to the end ok
+ma E4: pitch ok, sound to the end ok
+ra G4: pitch ok, sound to the end ok
+a A3: pitch ok, sound to the end ok
+~ F4: pitch ok, sound to the end ok
+i D4: pitch ok, sound to the end ok
+ni C5: pitch ok, sound to the end ok
+analyzed 1 missing now: .
+ko: ok, missing: .
+ 35640  no voice.txt in no such folder

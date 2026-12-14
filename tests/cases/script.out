@@ -1,0 +1,35 @@
+notes 8  error:  title: Little song
+ 0  480  C4 60  ส
+ 480  480  E4 64  วัส
+ 960  960  G4 67  ดี
+ 2160  360  A3 57  ka
+ 2520  120  C5 72  ki
+ 2640  720  B3 59  ~
+ 3360  240  A#3 58  ku
+ 3600  1440  F#4 66  ke
+ 500  2000  5250  1200 
+ส วัส ดี
+sa ku ra
+male 4  2  90  180  960 
+C5 80  30  100 -50  ha
+D5 80  30  100 -50  na
+E5 80  30  100 -50  ra
+F5 100  0  100  0  
+ 1333  1667  1200 
+ 1  unknown setting: speed=3; lyrics without notes: la la
+ 60  69  58  78 -1  0 
+C-1 C#4 G9
+lyricvox 1
+voice female
+seed 7
+gender 1.1
+tempo 0 100
+tempo 960 140
+note 0 480 C4 ดี
+note 480 240 D4 か vib=40 rate=6
+note 720 960 E4 ~
+loaded-1  3  7  1.1 -1 
+script file-1  2  4000 
+ 0  no file no such file.lvx
+ab 1  240  62 x
+ 1 た

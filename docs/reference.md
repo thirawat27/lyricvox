@@ -1,0 +1,209 @@
+# lyricvox reference
+
+`'$IMPORT:'lyricvox'` brings in everything below. Names that start with `lv` belong to the
+module's internals and may change.
+
+Times are in **ticks**, with 480 ticks to a quarter note. Pitches are MIDI note numbers: 60 is
+C4 (middle C) and 69 is A4 (440 Hz). Seconds are counted from tick 0. Functions that can fail
+return -1 when they succeed, and 0 otherwise, with `SongError$` giving the reason.
+
+## The song
+
+| | |
+|---|---|
+| `SongNew` | empty song: 120 bpm, voice `female`, seed 1, no title |
+| `n = SongAddNote(start, length, pitch, lyric$)` | adds a note, gives its number |
+| `SongDeleteNote i` | removes note i (the ones after it move down) |
+| `SongNoteCount` | how many notes |
+| `SongNoteStart(i)`, `SongNoteLength(i)`, `SongNotePitch(i)`, `SongNoteLyric$(i)` | a note |
+| `SongSetNote i, start, length, pitch` | moves and resizes note i |
+| `SongSetLyric i, lyric$` | |
+| `SongNoteParam(i, name$)`, `SongSetParam i, name$, value` | the settings of a note, below |
+| `SongSort` | puts the notes in order of start |
+| `n = SongLyrics(text$, first)` | splits text into syllables and gives them to the notes from `first` on |
+| `SongTempo bpm` | one tempo for the whole song |
+| `SongTempoAt tick, bpm` | a tempo change |
+| `SongTempoBpm(tick)`, `SongTempoCount`, `SongTempoTick(k)` | the tempo map |
+| `SongSeconds(tick)`, `SongTick(seconds)` | time conversion through the tempo map |
+| `SongLength` | seconds to the end of the last note |
+| `SongSetTitle t$`, `SongTitle$` | |
+| `SongSetVoice v$`, `SongVoice$` | `"female"`, `"male"`, `"child"`, or the folder of a voicebank |
+| `SongSetSeed n`, `SongSeed` | the seed for the small random changes; the same seed gives the same samples |
+| `SongError$` | why the last script, load or render went wrong; `""` if it did not |
+| `SongPitchName$(60)` = `"C4"`, `SongPitchNumber("Bb3")` = 58 | -1 for a name that is not a note |
+
+Note settings:
+
+| name | default | |
+|---|---|---|
+| `vel` | 100 | loudness, 0..127 (the gain is (vel/100)^1.2) |
+| `vib` | -1 | vibrato depth in cents (up to 200). With -1, notes longer than 0.4 s get 20 cents and shorter notes get none |
+| `rate` | 5.5 | vibrato speed in Hz (0.5..12) |
+| `delay` | 0.3 | how much of the note passes before the vibrato starts (0..1); the vibrato then grows over 0.25 s |
+| `port` | 60 | the glide from the note before, in ms (0..1000), centred on the beat. Used only when the notes touch (gap < 30 ms) |
+| `bend` | 0 | the note starts this many cents away (±2400) and glides to its pitch over `port` ms (at least 50) |
+
+## Song text: script and project
+
+| | |
+|---|---|
+| `SongScript text$` | adds the notes of a script to the song (see the README for the format) |
+| `SongText$` | the song as project text |
+| `SongSave file$` | writes the project file (UTF-8) |
+| `ok = SongLoad(file$)` | reads a project file **or** a script file into a new song |
+| `ok = SongFromText(t$)` | the same, from a string |
+
+Script words: `t<bpm>`, `l<len>`, `o<octave>`, `>`, `<`, notes `C4`, `F#4:8`, `Bb3:2+8`, `E:4.`,
+`G:480t`, rests `r` and `r:<len>`, `|`, `key=value` settings (`voice title seed tempo vel vib
+rate delay port bend gender breath volume`) and `#` comments. Any other word is lyrics. Lengths are
+`1 2 4 8 16 32 64` with up to two dots, triplets `3 6 12 24`, ticks `480t`, and sums with `+`.
+Mistakes such as an unknown setting or lyrics without notes are collected in `SongError$`, and
+the rest of the script is still read.
+
+Project file:
+
+```
+lyricvox 1
+title My song
+voice female
+seed 1
+gender 1.1            (only when not 1; also breath, volume)
+tempo 0 120
+tempo 1920 90
+note 0 480 C4 สวัส
+note 480 480 D4 ดี vel=90 vib=30
+note 960 960 E4 _     (_ = no lyric)
+```
+
+A note line holds its start, length, pitch name and lyric, followed by the settings that differ
+from the defaults. Lines starting with `#` are comments.
+
+## Lyrics
+
+| | |
+|---|---|
+| `SingSplit$(text$)` | syllables separated by spaces: `"สวัสดี"` gives `"ส วัส ดี"` and `"きって"` gives `"きっ て"` |
+| `SingSyllables(text$)` | how many |
+| `SingPhonemes$(syllable$)` | `"ครับ"` gives `"kh r a p"`, `"しゃ"` gives `"sh a"`, and `"ん"` gives `"N"` |
+| `SingLanguage$(text$)` | `"th"`, `"ja"`, `"romaji"` or `""` |
+| `SingRomaji$(kana$)` | `"しんや"` gives `"shin'ya"` |
+| `SingAlias$(syllable$)` | the name of the syllable in a voicebank: `"し"` gives `"shi"` and `"ครับ"` gives `"khrap"` |
+
+Hyphens and spaces split syllables by hand. A word containing a hyphen is not split any further.
+`~` and `ー` hold the vowel before. `[k.a:.N]` gives phonemes directly.
+
+Phonemes:
+
+| | |
+|---|---|
+| vowels | `a i u e o` and Thai `E` (แ), `O` (อ), `M` (อึ), `7` (เออ); a long vowel is written with `:`, as in `a:` |
+| stops | `p t k` and the aspirated `ph th kh`, `b d g`, `?` (glottal) |
+| affricates | `c` (จ), `ch`, `ts`, `dj` |
+| fricatives | `s sh f z h` |
+| nasals | `m n N` (ง and ん) |
+| approximants | `r l w y` |
+| other | `Q`, the stop of a small っ (silence) |
+
+A syllable of several sounds is sung on one note. The consonants before the vowel are sung just
+before the beat, and the vowel lands on it. A final consonant comes at the end of the note.
+
+## Singing
+
+| | |
+|---|---|
+| `n = SingRender` | renders the song, gives the number of samples (44100 a second, mono) |
+| `ok = SingToWav(file$)` | renders and writes a WAV file (44.1 kHz, 16-bit PCM, mono) |
+| `SingSaveWav file$` | writes the last render |
+| `SingSaveWavFrom file$, seconds` | writes the last render from a time on (the studio plays this) |
+| `SingSample(n)`, `SingSampleCount` | the samples of the last render, -1..1 |
+| `SingLead` | the seconds of sound before tick 0 (room for the first consonant) |
+| `SingSampleAt(tick)` | the sample index of a tick |
+| `SingPlan` | plans the timing and pitch without rendering |
+| `SingCurve(seconds)` | the pitch sung at a time, as a MIDI number with fractions (after `SingPlan` or `SingRender`) |
+| `SingMissing$` | the lyrics the voicebank had no sample for in the last render |
+| `SingMeasurePitch(t0, t1)` | the pitch (Hz) of the last render between two times (normalized autocorrelation); 0 when unvoiced |
+| `SingMeasureLevel(t0, t1)` | its RMS level |
+
+A render's peak is normalized to 0.9 × `volume`/100 of full scale.
+
+## The built-in voices
+
+| | |
+|---|---|
+| `VoiceList$` | `"female male child"` |
+| `VoiceSet name$, value`, `VoiceGet(name$)` | `"gender"` 0.7..1.4 scales every formant (1 = the voice as it is); `"breath"` 0..1 (-1 = the voice's own); `"volume"` 0..100 |
+| `VoiceFormants$(vowel$, voice$)` | the first three formant targets in Hz, as `"F1 F2 F3"` |
+
+The male voice uses these vowel targets (Hz). The female and child voices scale them by about
+1.15 and 1.28 and get higher F4 and F5, a longer open phase and more breath:
+
+| | a | i | u | e | o | E | O | M | 7 |
+|---|---|---|---|---|---|---|---|---|---|
+| F1 | 750 | 290 | 330 | 430 | 460 | 610 | 620 | 340 | 480 |
+| F2 | 1250 | 2250 | 900 | 2050 | 850 | 1850 | 950 | 1400 | 1350 |
+| F3 | 2550 | 2950 | 2300 | 2650 | 2450 | 2550 | 2500 | 2400 | 2450 |
+
+When a note is high, F1 is raised to stay above 1.1 × f0, as singers open the mouth.
+
+## Voicebanks
+
+| | |
+|---|---|
+| `ok = VoiceBankLoad(folder$)` | reads `voice.txt` (the WAV files are read when they are sung) |
+| `VoiceBankName$`, `VoiceBankCount`, `VoiceBankAlias$(i)` | the loaded bank |
+| `VoiceBankPitch(alias$)` | the measured pitch of a sample (Hz), once it was sung |
+| `VoiceBankNeeded$` | the aliases the song's lyrics need |
+| `VoiceBankMissing$(folder$)` | the aliases the song and `reclist.txt` need that the folder does not have |
+| `VoiceBankWriteList folder$, aliases$` | writes `reclist.txt`, the syllables to record |
+| `ok = VoiceBankAddSample(folder$, alias$, wav$)` | copies a recording in as `<alias>.wav`, analyses it, writes its line |
+| `n = VoiceBankAnalyze(folder$)` | writes the lines of `reclist.txt` aliases that have a WAV file but no line yet |
+
+`voice.txt`:
+
+```
+# lyricvox voicebank
+name = My voice
+# alias = file offset consonant length preutterance overlap   (milliseconds)
+ka = ka.wav 465 65 1035 35 14
+```
+
+Each field means the following:
+
+- **offset**: where the sound starts in the file.
+- **consonant**: from the offset, the part that keeps its own length (the consonant and the start
+  of the vowel).
+- **length**: how much of the file is used from the offset. 0 means to the end.
+- **preutterance**: from the offset, where the vowel starts. That point lands on the beat of the
+  note.
+- **overlap**: from the offset, how long the sound fades in over the note before it.
+
+A sample is looked up by the lyric as written, then by `SingAlias$`, then in lower case. If none
+of these exist, the bank's sample of the vowel is used (`a i u e o`).
+
+The analysis measures RMS in 5 ms frames to find where the sound starts. It finds the vowel where
+the sound first becomes periodic (normalized autocorrelation > 0.7 for three frames). Voiced
+consonants such as `m n r` are periodic too, so they can get a short preutterance. Check those
+lines and change them by hand if a syllable comes in late.
+
+Singing uses TD-PSOLA. Pitch marks are placed on the periods of the sample, Hann-windowed grains
+two periods long are overlap-added at the period of the note's pitch curve (with vibrato and
+glides), the consonant part plays at its own speed, and the vowel is stretched or shortened to
+fit the note. Notes that touch are crossfaded.
+
+Input WAV files can be PCM 8, 16, 24 or 32-bit, float32, or WAVE_FORMAT_EXTENSIBLE. Several
+channels are mixed down, and any sample rate is resampled to 44100 Hz.
+
+**There is no recording**: QBNex has no audio input. Record with another program; the studio's
+Bank panel imports WAV files, and so does dropping them on its window.
+
+## The studio
+
+`studio [song.lvx] [--bank folder] [--shot picture.ppm]`
+
+`--shot` draws the window once, saves it as a PPM picture and ends; it works with
+`QBNEX_HEADLESS=1`. When `LYRICVOX_STUDIO_LOG=file` is set, the studio writes its last status
+line and the song into that file when it closes, so that scripted runs (`QBNEX_INPUT_SCRIPT`)
+can be checked.
+
+To play a song, the studio renders it from the cursor into `lyricvox-play.wav` in the temp folder
+and plays that file with `_SNDOPEN`.
