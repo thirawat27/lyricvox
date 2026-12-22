@@ -1,0 +1,61 @@
+-- seeds
+ 1  in tune -1 , saved and read -1 
+-1  in tune -1 , saved and read -1 
+-1000  in tune -1 , saved and read -1 
+-123456  in tune -1 , saved and read -1 
+ 2147483600  in tune -1 , saved and read -1 
+-2147483648  in tune -1 , saved and read -1 
+-- scripts
+C4:5 D4 E4 la li -> 2 at 120 bpm: D4=la E4=li [not understood: C4:5]
+H4 l5 o12 r:9 C4 la -> 1 at 120 bpm: C4=la [not understood: H4 l5 o12 r:9]
+t5 C4 a tempo=5000 D4 a -> 2 at 120 bpm: C4=a D4=a [not understood: t5 tempo=5000]
+C4 D4 12 桜ら la -> 2 at 120 bpm: C4=ら D4=la [not understood: 12 桜ら]
+C4 D4 E4 C-ka la-la -> 3 at 120 bpm: C4=C D4=ka E4=la [lyrics without notes: la]
+C4 [k.7] A Bb -> 3 at 120 bpm: C4=[k.7] A4= A#4= []
+-1 -1  60 
+-- project files
+-1  1  1  90  []
+ 0  1  1  120  [tempo out of range (10 to 1000): tempo 0 0]
+ 0  1  1  100  [tempo out of range (10 to 1000): tempo 480 -5]
+ 0  1  1  120  [not a note: note 0]
+ 0  0  1  120  [not a note: note 0 x C4 a]
+-1  1  1  120  []
+[]-1  [ka n] [a b] [a_b] [] 2000000003 
+-- sorting
+out of order: 0 
+-- long lyrics
+sung -1  []
+-- a voice that is not there
+ 0  no voice.txt in femal
+-1  []
+-- WAV files
+good:-1  220 
+data size 0, not finished:-1  220 
+data size -1:-1  220 
+cut short:-1  220 
+chunk of 2 GB before the data: 0  not a WAV file: edges.wav
+short fmt: 0  not a WAV file: edges.wav
+fmt at the end: 0  not a WAV file: edges.wav
+float with NaN and infinity:-1  220 
+-- names that differ in capitals
+kE ke-1 -1 -1  2 
+ke 220 kE 440  -1 -1 
+-1  Old 440 -1 -1 ke 220 kE 440 
+analyzed 3 []-1 no 220 nO 440 mE 440 
+-- numbers outside the file
+-20 100 0 50 10: -1  missing [] []
+900 100 0 50 10: -1  missing [kE] []
+0 99999999 0 50 10: -1  missing [] []
+0 -50 -7 20 10: -1  missing [] []
+1E+12 1E+12 1E+12 0 0: -1  missing [kE] []
+-- what cannot be written or read
+cannot write no_dir/x.lvx
+ 0  cannot write no_dir/x.wav
+cannot make the folder no_dir/bank
+ 0  cannot make the folder no_dir/bank
+ 0  not a name for a sample: k?a
+ 0  not a name for a sample: k a
+ 0  not a name for a sample: ../ka
+ 0  no samples in edgebank/voice.txt
+no samples in edgebank/voice.txt
+no samples in edgebank/voice.txt

@@ -40,7 +40,7 @@ SongScript "t100 seed=7 C4:4 ดี D4:8 か E4:2 ~ gender=1.1"
 SongSetParam 2, "vib", 40
 SongSetParam 2, "rate", 6
 SongTempoAt 960, 140
-SongSave "test.lvx"
+SongSaveFile "test.lvx"
 t = SongText$
 PRINT t;
 ok = SongLoad("test.lvx")

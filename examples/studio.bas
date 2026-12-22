@@ -438,7 +438,7 @@ SUB DrawAll
 END SUB
 
 SUB DrawRoll
-    DIM p AS LONG, y AS LONG, x AS LONG, t AS LONG, bar AS LONG, i AS LONG, x1 AS LONG, x2 AS LONG, y1 AS LONG
+    DIM p AS LONG, y AS LONG, x AS LONG, t AS LONG, i AS LONG, x1 AS LONG, x2 AS LONG, y1 AS LONG
     DIM col AS _UNSIGNED LONG, bot AS LONG, s AS STRING, k AS LONG, lx AS LONG, ly AS LONG, cur AS DOUBLE, first AS LONG
     DIM sec AS DOUBLE, w AS LONG
     bot = RollBottom
@@ -754,7 +754,6 @@ SUB Zoom (d AS LONG)
 END SUB
 
 SUB KeyPressed (k AS LONG)
-    DIM c AS STRING, i AS LONG, n AS LONG
     IF promptOn THEN PromptKey k: EXIT SUB
     IF editing THEN EditKey k: EXIT SUB
     IF helpOn THEN helpOn = 0: EXIT SUB
@@ -893,7 +892,7 @@ SUB PromptKey (k AS LONG)
             s = promptBuf
             SELECT CASE promptWhat
                 CASE "save"
-                    SongSave s
+                    SongSaveFile s
                     IF SongError$ = "" THEN fileName = s: dirty = 0: status = "Saved " + s ELSE status = SongError$
                 CASE "open": OpenSong s
                 CASE "export"
@@ -920,14 +919,17 @@ SUB PromptKey (k AS LONG)
 END SUB
 
 SUB OpenSong (file AS STRING)
+    DIM old AS STRING, ok AS LONG
     StopPlay
+    old = SongText$
     IF SongLoad(file) THEN
         fileName = file: status = "Opened " + file: sel = 0: dirty = 0: planned = 0
         undoN = 0: PushUndo
         IF VoiceLabel$ = "bank" THEN bankDir = SongVoice$
     ELSE
         status = "Could not open " + file + ": " + SongError$
-        IF SongNoteCount = 0 THEN SongNew
+        ' the song that was open stays: a part of the other one must not be saved in its file
+        ok = SongFromText(old): planned = 0
     END IF
 END SUB
 
@@ -980,7 +982,7 @@ FUNCTION Snap& (t AS DOUBLE)
 END FUNCTION
 
 SUB MouseDown (b AS LONG)
-    DIM i AS LONG, edge AS LONG, t AS LONG, p AS LONG, n AS LONG, y0 AS LONG, k AS LONG, x AS LONG, y AS LONG
+    DIM i AS LONG, edge AS LONG, t AS LONG, p AS LONG, n AS LONG, y0 AS LONG
     IF promptOn THEN EXIT SUB
     IF helpOn THEN helpOn = 0: EXIT SUB
     IF editing THEN SongSetLyric sel, editBuf: editing = 0: Changed
@@ -1134,7 +1136,8 @@ SUB BankClick
     IF Hit(12, y0 + 30, 70) THEN AskFile "Voicebank folder:", bankDir, "folder": EXIT SUB
     IF Hit(88, y0 + 30, 110) THEN
         VoiceBankWriteList bankDir, bankList
-        status = "Wrote " + bankDir + "/reclist.txt: record these syllables, one WAV file each, named like ka.wav"
+        IF SongError$ <> "" THEN status = SongError$: EXIT SUB
+        status = "Wrote " + bankDir + "/reclist.txt: record these syllables, one WAV file each, named like ka.wav (kE_.wav for kE)"
         EXIT SUB
     END IF
     IF Hit(204, y0 + 30, 110) THEN
@@ -1143,7 +1146,9 @@ SUB BankClick
     END IF
     IF Hit(320, y0 + 30, 90) THEN
         VoiceBankWriteList bankDir, bankList
+        IF SongError$ <> "" THEN status = SongError$: EXIT SUB
         n = VoiceBankAnalyze(bankDir)
+        IF SongError$ <> "" THEN status = SongError$: EXIT SUB
         status = LTRIM$(STR$(n)) + " new samples got their timing in " + bankDir + "/voice.txt"
         EXIT SUB
     END IF
@@ -1177,6 +1182,10 @@ SUB ImportWav (file AS STRING)
             IF MID$(b, i, 1) = "/" OR MID$(b, i, 1) = "\" THEN b = MID$(b, i + 1): EXIT FOR
         NEXT
         IF LCASE$(RIGHT$(b, 4)) = ".wav" THEN b = LEFT$(b, LEN(b) - 4)
+        ' "_" after a capital letter is only for the file name (kE_.wav is kE)
+        FOR i = LEN(b) TO 2 STEP -1
+            IF MID$(b, i, 1) = "_" AND MID$(b, i - 1, 1) >= "A" AND MID$(b, i - 1, 1) <= "Z" THEN b = LEFT$(b, i - 1) + MID$(b, i + 1)
+        NEXT
         a = b
     END IF
     IF a = "" THEN status = "Which syllable is it? Click one first.": EXIT SUB

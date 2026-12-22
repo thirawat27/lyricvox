@@ -28,5 +28,5 @@ IF SongError$ <> "" THEN PRINT SongError$: END
 PRINT SongTitle$; ":"; SongNoteCount; "notes,"; INT(SongLength * 10) / 10; "seconds"
 ok = SingToWav("thai_song.wav")
 IF ok THEN PRINT "wrote thai_song.wav" ELSE PRINT SongError$
-SongSave "thai_song.lvx"
+SongSaveFile "thai_song.lvx"
 PRINT "wrote thai_song.lvx (open it with the studio)"

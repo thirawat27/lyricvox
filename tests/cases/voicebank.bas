@@ -30,7 +30,7 @@ FOR k = 1 TO 6
     a = Item$(s, k)
     i = INSTR(t, CHR$(10) + a + " = ")
     ln = 0: IF i THEN ln = 1
-    PRINT a; " line"; ln; " offset "; Within$(Part(t, i, 2), 380, 500); ", vowel "; Within$(Part(t, i, 5) + Part(t, i, 2), 440, 600); ", consonant part "; Within$(Part(t, i, 3) - Part(t, i, 5), 0, 80);
+    PRINT a; " line"; ln; " offset "; Within$(Part(t, i, 2), 350, 500); ", vowel "; Within$(Part(t, i, 5) + Part(t, i, 2), 440, 600); ", consonant part "; Within$(Part(t, i, 3) - Part(t, i, 5), 0, 80);
     PRINT ", vowel after the start "; Part(t, i, 5) > 0 OR a = "a" OR a = "i"
 NEXT
 

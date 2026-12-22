@@ -62,8 +62,8 @@ SongScript "t112 voice=child F G A C5 A:4 G:4 | あさのひかり"
 
 The syllables of the lyrics go to the notes in order: the next syllable goes to the next note that
 has none. It does not matter where the words stand, so `"C4 D4 E4 สวัสดี"` and
-`"สวัสดี C4 D4 E4"` sing the same. Lyrics left over, or a word that is not right, end up in
-`SongError$`.
+`"สวัสดี C4 D4 E4"` sing the same. Lyrics left over, or a word that is not right (`C4:5`, `l5`,
+a tempo outside 10 to 1000), end up in `SongError$`.
 
 ## Lyrics
 
@@ -116,7 +116,8 @@ with no sample is sung on its vowel when the bank has it, and `SingMissing$` lis
 The timing does not have to be written by hand. `VoiceBankAddSample folder, "ka", "take.wav"`
 copies a recording into the folder, finds where the sound and the vowel start, and writes the
 line. `VoiceBankWriteList` writes the list of syllables to record, and `VoiceBankMissing$`
-gives the ones still missing.
+gives the ones still missing. Capital letters are other sounds (`kE` is แก, `ke` is เก), so a file
+name has a `_` after each one: `kE_.wav`. Banks with plain names such as `kE.wav` still work.
 
 **QBNex cannot record sound**, because it has no audio input. Record each syllable with any
 recorder on a steady pitch, then import the WAV files in the studio's Bank panel or drop them on

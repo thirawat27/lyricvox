@@ -29,7 +29,7 @@ return -1 when they succeed, and 0 otherwise, with `SongError$` giving the reaso
 | `SongSetTitle t$`, `SongTitle$` | |
 | `SongSetVoice v$`, `SongVoice$` | `"female"`, `"male"`, `"child"`, or the folder of a voicebank |
 | `SongSetSeed n`, `SongSeed` | the seed for the small random changes; the same seed gives the same samples |
-| `SongError$` | why the last script, load or render went wrong; `""` if it did not |
+| `SongError$` | why the last script, load, save, render or voicebank call went wrong; `""` if it did not |
 | `SongPitchName$(60)` = `"C4"`, `SongPitchNumber("Bb3")` = 58 | -1 for a name that is not a note |
 
 Note settings:
@@ -49,7 +49,7 @@ Note settings:
 |---|---|
 | `SongScript text$` | adds the notes of a script to the song (see the README for the format) |
 | `SongText$` | the song as project text |
-| `SongSave file$` | writes the project file (UTF-8) |
+| `SongSaveFile file$` | writes the project file (UTF-8) |
 | `ok = SongLoad(file$)` | reads a project file **or** a script file into a new song |
 | `ok = SongFromText(t$)` | the same, from a string |
 
@@ -57,8 +57,9 @@ Script words: `t<bpm>`, `l<len>`, `o<octave>`, `>`, `<`, notes `C4`, `F#4:8`, `B
 `G:480t`, rests `r` and `r:<len>`, `|`, `key=value` settings (`voice title seed tempo vel vib
 rate delay port bend gender breath volume`) and `#` comments. Any other word is lyrics. Lengths are
 `1 2 4 8 16 32 64` with up to two dots, triplets `3 6 12 24`, ticks `480t`, and sums with `+`.
-Mistakes such as an unknown setting or lyrics without notes are collected in `SongError$`, and
-the rest of the script is still read.
+Mistakes are collected in `SongError$`, and the rest of the script is still read: an unknown
+setting, a note, length or octave written wrong (`C4:5`, `H4`, `l5`), a tempo outside 10..1000,
+kanji and numbers in the lyrics, lyrics without notes.
 
 Project file:
 
@@ -76,7 +77,9 @@ note 960 960 E4 _     (_ = no lyric)
 ```
 
 A note line holds its start, length, pitch name and lyric, followed by the settings that differ
-from the defaults. Lines starting with `#` are comments.
+from the defaults. Lines starting with `#` are comments; they and empty lines may also stand before
+the first line. A space inside a lyric is written as a no-break space (U+00A0). A tempo outside
+10..1000 and a note line without a start, a length and a pitch are left out and reported.
 
 ## Lyrics
 
@@ -112,7 +115,7 @@ before the beat, and the vowel lands on it. A final consonant comes at the end o
 | | |
 |---|---|
 | `n = SingRender` | renders the song, gives the number of samples (44100 a second, mono) |
-| `ok = SingToWav(file$)` | renders and writes a WAV file (44.1 kHz, 16-bit PCM, mono) |
+| `ok = SingToWav(file$)` | renders and writes a WAV file (44.1 kHz, 16-bit PCM, mono). When the voice of the song cannot be read, the file is written with the built-in voice, but the result is 0 and `SongError$` says why |
 | `SingSaveWav file$` | writes the last render |
 | `SingSaveWavFrom file$, seconds` | writes the last render from a time on (the studio plays this) |
 | `SingSample(n)`, `SingSampleCount` | the samples of the last render, -1..1 |
@@ -155,8 +158,14 @@ When a note is high, F1 is raised to stay above 1.1 × f0, as singers open the m
 | `VoiceBankNeeded$` | the aliases the song's lyrics need |
 | `VoiceBankMissing$(folder$)` | the aliases the song and `reclist.txt` need that the folder does not have |
 | `VoiceBankWriteList folder$, aliases$` | writes `reclist.txt`, the syllables to record |
-| `ok = VoiceBankAddSample(folder$, alias$, wav$)` | copies a recording in as `<alias>.wav`, analyses it, writes its line |
+| `ok = VoiceBankAddSample(folder$, alias$, wav$)` | copies a recording in as `<alias>.wav`, analyses it, writes its line. An alias cannot be empty, start with `#`, or have spaces or any of `\ / : * ? " < > \| =` |
 | `n = VoiceBankAnalyze(folder$)` | writes the lines of `reclist.txt` aliases that have a WAV file but no line yet |
+
+**Capital letters.** `kE` (แก) and `ke` (เก) are different sounds, but Windows and macOS take
+`kE.wav` and `ke.wav` for the same file. The file of an alias therefore has a `_` after each
+capital letter: `kE_.wav`, `kaN_.wav`. Name recordings you put into the folder yourself the same
+way. Banks made with the plain names still work, because `voice.txt` says which file belongs to
+which alias, and a file that a line uses is not overwritten by another alias.
 
 `voice.txt`:
 
@@ -169,7 +178,8 @@ ka = ka.wav 465 65 1035 35 14
 
 Each field means the following:
 
-- **offset**: where the sound starts in the file.
+- **offset**: where the sound starts in the file. (Numbers below 0 or past the end of the file are
+  brought back to its start or end.)
 - **consonant**: from the offset, the part that keeps its own length (the consonant and the start
   of the vowel).
 - **length**: how much of the file is used from the offset. 0 means to the end.
@@ -191,7 +201,8 @@ glides), the consonant part plays at its own speed, and the vowel is stretched o
 fit the note. Notes that touch are crossfaded.
 
 Input WAV files can be PCM 8, 16, 24 or 32-bit, float32, or WAVE_FORMAT_EXTENSIBLE. Several
-channels are mixed down, and any sample rate is resampled to 44100 Hz.
+channels are mixed down, and any sample rate is resampled to 44100 Hz. A file whose recorder was
+stopped before it wrote the sizes is read to its end.
 
 **There is no recording**: QBNex has no audio input. Record with another program; the studio's
 Bank panel imports WAV files, and so does dropping them on its window.
