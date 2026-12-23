@@ -28,6 +28,12 @@ qbit install lyricvox           # จาก registry
 qbit install ./lyricvox         # หรือจากสำเนาของ repository นี้
 ```
 
+## Showcase
+
+<p align="center"><img src="docs/images/studio.png" width="760" alt="สตูดิโอที่เปิดทำนองด้านบนใน piano roll"></p>
+
+ทำนองจากตัวอย่างบนสุดของหน้านี้ เปิดใน [`studio`](examples/studio.bas)
+
 ## ตัวอย่าง
 
 | | |
@@ -39,6 +45,11 @@ qbit install ./lyricvox         # หรือจากสำเนาของ 
 | [sing_file](examples/sing_file.bas) | `sing_file song.lvx out.wav` ร้องไฟล์โปรเจกต์หรือไฟล์สคริปต์จากบรรทัดคำสั่ง |
 
 ## สคริปต์
+
+```basic
+SongScript "t96 l8 o4 E G A:4 A G E E:4. | ฟ้า ใส ใส ลม พัด เบา เบา"
+SongScript "t112 voice=child F G A C5 A:4 G:4 | あさのひかり"
+```
 
 | คำ | ความหมาย |
 |---|---|

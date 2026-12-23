@@ -30,6 +30,12 @@ qbit install lyricvox           # from the registry
 qbit install ./lyricvox         # or from a copy of this repository
 ```
 
+## Showcase
+
+<p align="center"><img src="docs/images/studio.png" width="760" alt="The studio with the melody above in its piano roll"></p>
+
+The melody at the top of this page, opened in the [`studio`](examples/studio.bas).
+
 ## Examples
 
 | | |
