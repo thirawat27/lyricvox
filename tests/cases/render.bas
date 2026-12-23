@@ -62,6 +62,11 @@ PRINT "a bend starts below the note: "; Within$((60 - c) * 100, 80, 220)
 c = 69 + 12 * LOG(SingMeasurePitch(3.4, 3.7) / 440) / LOG(2)
 PRINT "and ends on it: "; Within$((60 - c) * 100, -10, 10)
 
+' tied Thai notes: the slide out of one tone glides into the slide of the next
+Largest "C4 C4 ไม่ ไม่"
+Largest "C4 C4 ไม่ ~"
+Largest "l8 C4 C4 C4 C4 หมา อ้า หมา ไม้"
+
 ' timing: a note after a rest starts on its beat and ends at its end
 SongNew
 SongScript "t120 vib=0 r:2 A3:4 a r:4 C4:2 a r"
@@ -110,6 +115,19 @@ PRINT LEFT$(h, 4); " "; MID$(h, 9, 8); " format"; CVI(MID$(h, 21, 2)); "channels
 PRINT "data = 2 bytes a sample: "; (CVL(MID$(h, 41, 4)) = 2 * SingSampleCount); ", RIFF size right: "; (CVL(MID$(h, 5, 4)) = LOF(i) - 8); ", file = 44 + data: "; (LOF(i) = 44 + 2 * SingSampleCount)
 CLOSE #i
 SYSTEM
+
+' The largest step of the pitch in 5 ms.
+SUB Largest (s AS STRING)
+    DIM t AS DOUBLE, d AS DOUBLE, m AS DOUBLE
+    SongNew
+    SongScript "t120 vib=0 " + s
+    SingPlan
+    FOR t = 0 TO SongLength - .02 STEP .005
+        d = ABS(SingCurve(t + .005) - SingCurve(t))
+        IF d > m THEN m = d
+    NEXT
+    PRINT "no jump in "; s; ": "; Within$(m, 0, .5)
+END SUB
 
 FUNCTION Near$ (v AS DOUBLE, want AS DOUBLE, tol AS DOUBLE)
     IF ABS(v / want - 1) <= tol THEN Near$ = "ok" ELSE Near$ = "OFF (" + STR$(v) + ")"

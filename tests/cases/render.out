@@ -21,6 +21,9 @@ halfway through the glide C4 to G4: ok
 then G4: ok
 a bend starts below the note: ok
 and ends on it: ok
+no jump in C4 C4 ไม่ ไม่: ok
+no jump in C4 C4 ไม่ ~: ok
+no jump in l8 C4 C4 C4 C4 หมา อ้า หมา ไม้: ok
 note 1 starts: ok, ends: ok
 note 2 starts: ok, ends: ok
 the first sample is tick 0 and the note on tick 960 is at sample 44100 

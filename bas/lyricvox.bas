@@ -110,6 +110,7 @@ REDIM SHARED lvgWav(0 TO 1) AS SINGLE
 DIM SHARED lvgWavN AS LONG
 
 DIM SHARED lvgPN AS LONG, lvgLead AS DOUBLE, lvgBank AS LONG
+DIM SHARED lvgGa(1 TO 5) AS DOUBLE, lvgGb(1 TO 5) AS DOUBLE, lvgGc(1 TO 5) AS DOUBLE ' the filters of lvFilterGain
 DIM SHARED lvgCpLen AS LONG ' bytes of the last character read by lvCp
 
 '-------------------------------------------------------------------------------
@@ -265,8 +266,7 @@ END FUNCTION
 
 ' A random number 0 <= r < 1 from the render's own generator.
 FUNCTION lvRand#
-    lvgRnd = (lvgRnd * 1664525 + 1013904223) MOD 4294967296&&
-    IF lvgRnd < 0 THEN lvgRnd = lvgRnd + 4294967296&& ' (from a seed below zero)
+    lvgRnd = (lvgRnd * 1664525 + 1013904223) AND 4294967295&&
     lvRand# = lvgRnd / 4294967296#
 END FUNCTION
 
@@ -316,15 +316,16 @@ END FUNCTION
 ' same way. A word with a hyphen is not split further: each piece between the
 ' hyphens is one syllable (สวัส-ดี), and a word that ends with - stays whole.
 FUNCTION SingSplit$ (text AS STRING)
-    DIM s AS STRING, w AS STRING, r AS STRING, p AS LONG, q AS LONG, k AS LONG
+    DIM s AS STRING, w AS STRING, r AS STRING, p AS LONG, q AS LONG, k AS LONG, at AS LONG
     lvInit
     s = text
     FOR p = 1 TO LEN(s)
         k = ASC(s, p)
         IF k = 9 OR k = 10 OR k = 13 THEN MID$(s, p, 1) = " "
     NEXT
+    at = 1
     FOR k = 1 TO lvWords(s)
-        w = lvItem$(s, k)
+        w = lvNextWord$(s, at)
         IF LEFT$(w, 1) = "[" OR w = "~" THEN
             r = r + " " + w
         ELSEIF INSTR(w, "-") THEN
@@ -377,6 +378,41 @@ END FUNCTION
 ' other languages). It comes from the class of the first consonant, the tone
 ' mark, and how the syllable ends.
 FUNCTION SingTone& (syllable AS STRING)
+    SingTone& = lvToneOf&(syllable, 0)
+END FUNCTION
+
+' The class of a Thai consonant: 1 mid, 2 high, 0 low.
+FUNCTION lvThClass& (x AS LONG)
+    SELECT CASE x
+        CASE &H0E01, &H0E08, &H0E0E, &H0E0F, &H0E14, &H0E15, &H0E1A, &H0E1B, &H0E2D: lvThClass& = 1
+        CASE &H0E02, &H0E03, &H0E09, &H0E10, &H0E16, &H0E1C, &H0E1D, &H0E28, &H0E29, &H0E2A, &H0E2B: lvThClass& = 2
+    END SELECT
+END FUNCTION
+
+' The tone of a syllable sung right after the syllable before: a single
+' consonant of the high or mid class leads ง ญ น ม ย ร ล ว, so that they take its
+' class (ข นม, ต ลาด, ฝ รั่ง).
+FUNCTION lvLedTone& (syllable AS STRING, before AS STRING)
+    DIM lead AS LONG, x AS LONG, own AS LONG
+    lvInit
+    own = lvToneOf&(syllable, 0)
+    lvLedTone& = own
+    lead = lvCp(before, 1)
+    IF lvgCpLen <> LEN(before) OR lvThClass(lead) = 0 THEN EXIT FUNCTION
+    x = lvCp(syllable, 1)
+    IF lead = &H0E2D THEN
+        ' the อ of Pali words leaves a short syllable as it is (อ นุ, อ นิจ จัง)
+        IF own = 3 THEN EXIT FUNCTION
+        IF lvThLV(x) THEN x = lvCp(syllable, 1 + lvgCpLen) ' อ เนก
+    END IF
+    ' (a vowel written between the two parts them: ข โมย, ส โม สร)
+    IF NOT (lvThSonor(x) OR (x = &H0E13 AND lvThClass(lead) = 2)) THEN EXIT FUNCTION ' ข ณะ
+    IF syllable = "มา" THEN EXIT FUNCTION ' ส มา คม, ส มา ธิ, ข มา
+    lvLedTone& = lvToneOf&(syllable, lead)
+END FUNCTION
+
+' SingTone, with the class of the consonant lead when it is not 0.
+FUNCTION lvToneOf& (syllable AS STRING, lead AS LONG)
     DIM p AS LONG, c AS LONG, first AS LONG, mark AS LONG, cls AS LONG, ph AS STRING, e AS STRING, lng AS LONG, dead AS LONG, k AS LONG
     lvInit
     IF SingLanguage$(syllable) <> "th" THEN EXIT FUNCTION
@@ -387,15 +423,14 @@ FUNCTION SingTone& (syllable AS STRING)
         IF c >= &H0E48 AND c <= &H0E4B THEN mark = c - &H0E47
     LOOP
     IF first = 0 THEN EXIT FUNCTION
-    SELECT CASE first
-        CASE &H0E01, &H0E08, &H0E0E, &H0E0F, &H0E14, &H0E15, &H0E1A, &H0E1B, &H0E2D: cls = 1
-        CASE &H0E02, &H0E03, &H0E09, &H0E10, &H0E16, &H0E1C, &H0E1D, &H0E28, &H0E29, &H0E2A, &H0E2B: cls = 2
-    END SELECT
+    IF lvTrim$(syllable) = "ก็" THEN lvToneOf& = 2: EXIT FUNCTION
+    IF lead THEN first = lead
+    cls = lvThClass(first)
     SELECT CASE mark
-        CASE 1: IF cls THEN SingTone& = 1 ELSE SingTone& = 2
-        CASE 2: IF cls THEN SingTone& = 2 ELSE SingTone& = 3
-        CASE 3: SingTone& = 3
-        CASE 4: SingTone& = 4
+        CASE 1: IF cls THEN lvToneOf& = 1 ELSE lvToneOf& = 2
+        CASE 2: IF cls THEN lvToneOf& = 2 ELSE lvToneOf& = 3
+        CASE 3: lvToneOf& = 3
+        CASE 4: lvToneOf& = 4
         CASE ELSE
             ph = SingPhonemes$(syllable): k = lvWords(ph)
             e = lvItem$(ph, k)
@@ -403,14 +438,14 @@ FUNCTION SingTone& (syllable AS STRING)
             dead = INSTR(" k t p ? ", " " + e + " ") > 0 OR INSTR(" a i u e o E O M 7 ", " " + e + " ") > 0 AND NOT lng
             IF dead THEN
                 IF cls THEN
-                    SingTone& = 1
+                    lvToneOf& = 1
                 ELSEIF lng THEN
-                    SingTone& = 2
+                    lvToneOf& = 2
                 ELSE
-                    SingTone& = 3
+                    lvToneOf& = 3
                 END IF
             ELSEIF cls = 2 THEN
-                SingTone& = 4
+                lvToneOf& = 4
             END IF
     END SELECT
 END FUNCTION
@@ -462,13 +497,14 @@ END FUNCTION
 
 ' Keeps the phonemes lyricvox knows of a list parted by dots or spaces.
 FUNCTION lvCheckPh$ (s AS STRING)
-    DIM t AS STRING, r AS STRING, w AS STRING, k AS LONG, nm AS STRING
+    DIM t AS STRING, r AS STRING, w AS STRING, k AS LONG, nm AS STRING, p AS LONG
     t = s
     FOR k = 1 TO LEN(t)
         IF MID$(t, k, 1) = "." OR MID$(t, k, 1) = "," THEN MID$(t, k, 1) = " "
     NEXT
+    p = 1
     FOR k = 1 TO lvWords(t)
-        w = lvItem$(t, k)
+        w = lvNextWord$(t, p)
         nm = w
         IF RIGHT$(nm, 1) = ":" THEN nm = LEFT$(nm, LEN(nm) - 1)
         IF lvPhId(nm) THEN r = r + " " + w
@@ -579,10 +615,11 @@ FUNCTION lvThFinalHere& (c() AS LONG, n AS LONG, p AS LONG)
     lvThFinalHere& = -1
 END FUNCTION
 
-' Thai text as characters for reading: tone marks are left out (the melody
-' gives the pitch), a letter under the silent mark is left out, and so is the
-' letter before it when it follows a final consonant (จันทร์ -> จัน). bp
-' holds where each character starts in s.
+' Thai text as characters for reading: tone marks are left out (SingTone reads
+' them), a letter under the silent mark is left out, and so is the letter
+' before it when it follows a final consonant (จันทร์ -> จัน). An am typed as
+' its two halves and an ae typed as two e become the one letter. bp holds
+' where each character starts in s.
 SUB lvThaiClean (s AS STRING, c() AS LONG, bp() AS LONG, n AS LONG)
     DIM p AS LONG, x AS LONG
     n = 0: p = 1
@@ -598,7 +635,11 @@ SUB lvThaiClean (s AS STRING, c() AS LONG, bp() AS LONG, n AS LONG)
                 END IF
             END IF
         ELSEIF (x >= &HE01 AND x <= &HE47) OR x = &HE4D THEN
-            IF x <> &HE2F AND x <> &HE3A AND x <> &HE3F THEN
+            IF x = &HE32 AND lvAt(c(), n, n) = &HE4D THEN
+                c(n) = &HE33
+            ELSEIF x = &HE40 AND lvAt(c(), n, n) = &HE40 THEN
+                c(n) = &HE41
+            ELSEIF x <> &HE2F AND x <> &HE3A AND x <> &HE3F THEN
                 n = n + 1: c(n) = x: bp(n) = p
             END IF
         END IF
@@ -664,6 +705,8 @@ FUNCTION lvThaiSyl& (c() AS LONG, n AS LONG, p0 AS LONG, ph AS STRING)
         IF x = &HE23 AND nx = &HE23 THEN take = 0
         IF lv = 0 AND lvThC(nx) AND lvAt(c(), n, p + 2) = 0 THEN take = -1 ' กรม ปลง
         IF x = &HE27 AND lvThC(nx) AND lv = 0 THEN take = 0
+        ' กล้วย ตรวจ: ว is the vowel ua (not in จรวด = จ + รวด)
+        IF x <> &HE27 AND nx = &HE27 AND lv = 0 AND ini <> &HE08 AND lvThFinalHere(c(), n, p + 2) THEN take = -1
         IF take THEN
             p = p + 1
             IF x = &HE23 AND ini = &HE17 THEN
@@ -777,6 +820,8 @@ FUNCTION lvThaiSyl& (c() AS LONG, n AS LONG, p0 AS LONG, ph AS STRING)
             fin = lvgThFin(x - &HE00): p = p + 1
             IF fin = "-" THEN fin = ""
             IF mustFin AND fin = "" THEN fin = "n"
+            ' ทธ at the end of the word is one t (พุทธ, but not in พุทธศาสนา)
+            IF x = &HE17 AND p = n AND lvAt(c(), n, p) = &HE18 THEN p = p + 1
         END IF
     END IF
     IF fin = "" AND openShort AND p > n THEN fin = "?"
@@ -1202,13 +1247,13 @@ END FUNCTION
 ' Gives the syllables of text to the notes from note first on, one each.
 ' Gives how many notes got one.
 FUNCTION SongLyrics& (text AS STRING, first AS LONG)
-    DIM s AS STRING, k AS LONG, i AS LONG, n AS LONG
+    DIM s AS STRING, k AS LONG, i AS LONG, n AS LONG, p AS LONG
     lvInit
     s = SingSplit$(text)
-    i = first
+    i = first: p = 1
     FOR k = 1 TO lvWords(s)
         IF i < 1 OR i > lvgN THEN EXIT FOR
-        lvgNote(i).lyric = lvItem$(s, k): i = i + 1: n = n + 1
+        lvgNote(i).lyric = lvNextWord$(s, p): i = i + 1: n = n + 1
     NEXT
     SongLyrics& = n
 END FUNCTION
@@ -1393,22 +1438,29 @@ END FUNCTION
 ' A length in ticks: "4" a quarter, "8." a dotted eighth, "2+8" both, "480t"
 ' 480 ticks. -1 when it is not one.
 FUNCTION lvLenOf& (s AS STRING)
-    DIM p AS LONG, part AS STRING, total AS LONG, v AS LONG, d AS LONG, q AS LONG
-    IF s = "" THEN lvLenOf& = -1: EXIT FUNCTION
+    DIM p AS LONG, part AS STRING, total AS DOUBLE, v AS LONG, d AS LONG, q AS LONG
+    lvLenOf& = -1
+    IF s = "" OR RIGHT$(s, 1) = "+" THEN EXIT FUNCTION
     p = 1
     DO
         q = INSTR(p, s, "+")
         IF q = 0 THEN q = LEN(s) + 1
         part = MID$(s, p, q - p)
-        IF part = "" THEN lvLenOf& = -1: EXIT FUNCTION
+        IF part = "" THEN EXIT FUNCTION
         IF RIGHT$(part, 1) = "t" THEN
-            v = VAL(LEFT$(part, LEN(part) - 1))
-            IF v < 1 THEN lvLenOf& = -1: EXIT FUNCTION
+            part = LEFT$(part, LEN(part) - 1)
+            FOR d = 1 TO LEN(part)
+                IF INSTR("0123456789", MID$(part, d, 1)) = 0 THEN EXIT FUNCTION
+            NEXT
+            IF NOT lvIsLong(part) THEN EXIT FUNCTION
+            v = VAL(part)
+            IF v < 1 THEN EXIT FUNCTION
         ELSE
             d = 0
             DO WHILE RIGHT$(part, 1) = "."
                 d = d + 1: part = LEFT$(part, LEN(part) - 1)
             LOOP
+            IF d > 2 THEN EXIT FUNCTION
             SELECT CASE part
                 CASE "1", "2", "4", "8", "16", "32", "64"
                     v = (lvgTpq * 4) \ VAL(part)
@@ -1417,10 +1469,11 @@ FUNCTION lvLenOf& (s AS STRING)
                 CASE "3", "6", "12", "24"
                     v = (lvgTpq * 4) \ VAL(part) ' triplets: 3 halves, 6 quarters ...
                 CASE ELSE
-                    lvLenOf& = -1: EXIT FUNCTION
+                    EXIT FUNCTION
             END SELECT
         END IF
         total = total + v
+        IF total > 2147483647 THEN EXIT FUNCTION
         p = q + 1
     LOOP WHILE p <= LEN(s)
     lvLenOf& = total
@@ -1438,7 +1491,7 @@ END FUNCTION
 '   r  r:2        a rest
 '   |             a bar line (only for the eye)
 '   voice=male title=... seed=3 vel=90 vib=30 rate=5 delay=.3 port=80 bend=-100
-'   gender=1.1 breath=.1        settings for the notes that follow / the song
+'   gender=1.1 breath=.1 tone=.5 settings for the notes that follow / the song
 '   # ...         a comment to the end of the line (# at the start of a word)
 ' Any other word is lyrics: its syllables go to the notes in order, the next
 ' syllable to the next note that has none, wherever the words stand
@@ -1495,7 +1548,8 @@ SUB SongScript (text AS STRING)
                 SELECT CASE nm
                     CASE "voice", "v": SongSetVoice val1
                     CASE "title": SongSetTitle lvUnderscores$(val1)
-                    CASE "seed": lvgSeed = VAL(val1)
+                    CASE "seed"
+                        IF lvIsLong(val1) THEN lvgSeed = VAL(val1) ELSE odd = odd + " " + w
                     CASE "tempo"
                         IF lvTempoOk(VAL(val1)) THEN SongTempoAt tick, VAL(val1) ELSE odd = odd + " " + w
                     CASE "vel": lvgDVel = lvClamp(VAL(val1), 0, 127)
@@ -1514,7 +1568,9 @@ SUB SongScript (text AS STRING)
             ELSEIF LEFT$(w, 1) = "o" AND LEN(w) = 2 AND INSTR("0123456789", MID$(w, 2, 1)) > 0 THEN
                 octave = VAL(MID$(w, 2))
             ELSEIF lvNoteWord(w, octave, deflen, v, ln) THEN
-                IF v >= 0 THEN
+                IF ln > 2147483647 - tick THEN
+                    odd = odd + " " + w: ln = 0 ' (past the last tick)
+                ELSEIF v >= 0 THEN
                     n = SongAddNote(tick, ln, v, "")
                     syl = lvNextWord$(sylq, sylp)
                     IF syl <> "" THEN
@@ -1639,8 +1695,8 @@ FUNCTION SongText$
     lvInit
     nl = CHR$(10)
     r = "lyricvox 1" + nl
-    IF lvgTitle <> "" THEN r = r + "title " + lvgTitle + nl
-    r = r + "voice " + lvgVoice + nl + "seed " + lvNum$(lvgSeed) + nl
+    IF lvgTitle <> "" THEN r = r + "title " + lvOneLine$(lvgTitle) + nl
+    r = r + "voice " + lvOneLine$(lvgVoice) + nl + "seed " + lvNum$(lvgSeed) + nl
     IF lvgGender <> 1 THEN r = r + "gender " + lvNum$(lvgGender) + nl
     IF lvgBreath <> -1 THEN r = r + "breath " + lvNum$(lvgBreath) + nl
     IF lvgTone <> 1 THEN r = r + "tone " + lvNum$(lvgTone) + nl
@@ -1666,6 +1722,17 @@ FUNCTION SongText$
     SongText$ = r
 END FUNCTION
 
+' Text for one line of a project file: line ends, tabs and other control
+' characters become spaces.
+FUNCTION lvOneLine$ (s AS STRING)
+    DIM r AS STRING, i AS LONG
+    r = s
+    FOR i = 1 TO LEN(r)
+        IF ASC(r, i) < 32 THEN MID$(r, i, 1) = " "
+    NEXT
+    lvOneLine$ = r
+END FUNCTION
+
 ' Writes the song to a project file (UTF-8 text). SongError says why not.
 SUB SongSaveFile (file AS STRING)
     lvInit
@@ -1688,7 +1755,7 @@ END FUNCTION
 ' Makes a new song from the text of a project file or a script.
 FUNCTION SongFromText& (t AS STRING)
     DIM s AS STRING, line1 AS STRING, p AS LONG, w AS STRING, n AS LONG, k AS LONG, rest AS STRING
-    DIM v AS LONG, a AS STRING, at AS LONG, ok AS LONG
+    DIM v AS LONG, a AS STRING, at AS LONG, ok AS LONG, q AS LONG
     lvInit
     lvgErr = ""
     s = t
@@ -1719,11 +1786,14 @@ FUNCTION SongFromText& (t AS STRING)
             CASE "", "lyricvox"
             CASE "title": lvgTitle = rest
             CASE "voice": SongSetVoice rest
-            CASE "seed": lvgSeed = VAL(rest)
+            CASE "seed"
+                IF lvIsLong(rest) THEN lvgSeed = VAL(rest) ELSE lvgErr = "number out of range: " + line1
             CASE "gender", "breath", "volume", "tone": VoiceSet w, VAL(rest)
             CASE "tempo"
                 IF NOT lvTempoOk(VAL(lvItem$(rest, 2))) THEN
                     lvgErr = "tempo out of range (10 to 1000): " + line1
+                ELSEIF NOT lvIsLong(lvItem$(rest, 1)) THEN
+                    lvgErr = "number out of range: " + line1
                 ELSEIF lvgTmN = 0 THEN
                     lvgTmN = 1: lvgTmTick(1) = VAL(lvItem$(rest, 1)): lvgTmBpm(1) = VAL(lvItem$(rest, 2))
                 ELSE
@@ -1735,6 +1805,9 @@ FUNCTION SongFromText& (t AS STRING)
                 IF v < 0 THEN v = VAL(a)
                 ok = lvIsNum(lvItem$(rest, 1)) AND lvIsNum(lvItem$(rest, 2)) AND (lvIsNum(a) OR (a >= "A" AND a < "H"))
                 IF NOT ok THEN lvgErr = "not a note: " + line1: EXIT SELECT
+                ok = lvIsLong(lvItem$(rest, 1)) AND lvIsLong(lvItem$(rest, 2)) AND lvIsLong(a)
+                IF ok THEN ok = (VAL(lvItem$(rest, 1)) + VAL(lvItem$(rest, 2)) <= 2147483647)
+                IF NOT ok THEN lvgErr = "number out of range: " + line1: EXIT SELECT
                 a = lvItem$(rest, 4)
                 IF a = "_" THEN a = ""
                 DO
@@ -1745,16 +1818,27 @@ FUNCTION SongFromText& (t AS STRING)
                 n = SongAddNote(VAL(lvItem$(rest, 1)), VAL(lvItem$(rest, 2)), v, a)
                 lvgNote(n).vel = 100: lvgNote(n).vib = -1: lvgNote(n).rate = 5.5
                 lvgNote(n).delay = .3: lvgNote(n).port = 60: lvgNote(n).bend = 0
-                FOR k = 5 TO lvWords(rest)
-                    a = lvItem$(rest, k)
-                    p = INSTR(a, "=")
+                q = 1
+                FOR k = 1 TO lvWords(rest)
+                    a = lvNextWord$(rest, q)
+                    IF k > 4 THEN p = INSTR(a, "=") ELSE p = 0
                     IF p THEN SongSetParam n, LEFT$(a, p - 1), VAL(MID$(a, p + 1))
                 NEXT
             CASE ELSE
                 IF LEFT$(w, 1) <> "#" THEN lvgErr = "unknown line: " + line1
         END SELECT
     LOOP
-    IF lvgTmN = 0 THEN lvgTmN = 1: lvgTmTick(1) = 0: lvgTmBpm(1) = 120
+    IF lvgTmN = 0 THEN lvgTmN = 1: lvgTmBpm(1) = 120
+    ' seconds count from tick 0: the first tempo holds from there on (and one
+    ' before tick 0 only when no other comes up to it)
+    DO WHILE lvgTmN > 1
+        IF lvgTmTick(2) > 0 THEN EXIT DO
+        FOR k = 2 TO lvgTmN
+            lvgTmTick(k - 1) = lvgTmTick(k): lvgTmBpm(k - 1) = lvgTmBpm(k)
+        NEXT
+        lvgTmN = lvgTmN - 1
+    LOOP
+    lvgTmTick(1) = 0
     SongSort
     SongFromText& = (lvgErr = "")
 END FUNCTION
@@ -1767,6 +1851,11 @@ END FUNCTION
 ' -1 for a word that starts like a number.
 FUNCTION lvIsNum& (s AS STRING)
     IF s <> "" THEN lvIsNum& = (INSTR("0123456789-+.", LEFT$(s, 1)) > 0)
+END FUNCTION
+
+' -1 when the number in s fits in a LONG.
+FUNCTION lvIsLong& (s AS STRING)
+    lvIsLong& = (VAL(s) >= -2147483648# AND VAL(s) <= 2147483647#)
 END FUNCTION
 
 ' The whole of a file as a string; "" with SongError when it cannot be read.
@@ -1813,7 +1902,8 @@ END FUNCTION
 ' A setting of the voice for the whole song: "gender" scales every formant
 ' (0.7 deeper .. 1.4 higher, 1 as the voice is), "breath" the breath noise
 ' (0 .. 1, -1 as the voice is), "volume" 0..100 (the loudest sample of a
-' render; 100 is 0.9 of full scale).
+' render; 100 is 0.9 of full scale), "tone" how far the tones of Thai syllables
+' move the pitch (0 not at all .. 2, 1 as it is).
 SUB VoiceSet (nm AS STRING, v AS SINGLE)
     lvInit
     SELECT CASE LCASE$(nm)
@@ -1929,11 +2019,11 @@ END FUNCTION
 ' The phoneme numbers of a phoneme list; gives the position of the vowel the
 ' note holds (the first vowel of the last group of vowels).
 FUNCTION lvPhList& (ph AS STRING, ids() AS LONG, cnt AS LONG)
-    DIM k AS LONG, w AS STRING, main AS LONG, i AS LONG
+    DIM k AS LONG, w AS STRING, main AS LONG, i AS LONG, p AS LONG
     IF lvWords(ph) > UBOUND(ids) THEN REDIM ids(1 TO lvWords(ph)) AS LONG
-    cnt = 0
+    cnt = 0: p = 1
     FOR k = 1 TO lvWords(ph)
-        w = lvItem$(ph, k)
+        w = lvNextWord$(ph, p)
         IF RIGHT$(w, 1) = ":" THEN w = LEFT$(w, LEN(w) - 1)
         i = lvPhId(w)
         IF i THEN cnt = cnt + 1: ids(cnt) = i
@@ -2384,7 +2474,7 @@ SUB lvPitchFrames
     DIM f AS LONG, t AS DOUBLE, k AS LONG, i AS LONG, pi AS DOUBLE, p AS DOUBLE, prev AS DOUBLE
     DIM pt AS DOUBLE, x AS DOUBLE, b AS DOUBLE, bt AS DOUBLE, depth AS DOUBLE, st AS DOUBLE, amp AS DOUBLE
     DIM wander AS DOUBLE, wv AS DOUBLE, regEnd AS DOUBLE, f1 AS SINGLE
-    DIM tk AS LONG, tIn AS DOUBLE, tOut AS DOUBLE
+    DIM tk AS LONG, tIn AS DOUBLE, tOut AS DOUBLE, tNow AS DOUBLE, tLast AS DOUBLE, tFrom AS DOUBLE, tAt AS DOUBLE, tn AS LONG
     pi = 3.141592653589793#
     lvgRnd = lvgSeed: lvgRnd = lvgRnd + 77 ' (the sum may not fit in a LONG)
     k = 1
@@ -2426,7 +2516,8 @@ SUB lvPitchFrames
         IF lvgTone > 0 THEN
             IF k <> tk THEN
                 tk = k: tIn = 0: tOut = 0
-                SELECT CASE SingTone(lvgNote(i).lyric)
+                IF lvgPLeg(k) THEN tn = lvLedTone(lvgNote(i).lyric, lvgNote(lvgPIdx(k - 1)).lyric) ELSE tn = SingTone(lvgNote(i).lyric)
+                SELECT CASE tn
                     CASE 1: tIn = .5: tOut = -.6
                     CASE 2: tIn = 1.4: tOut = -1.2
                     CASE 3: tIn = -.6: tOut = .4
@@ -2436,13 +2527,26 @@ SUB lvPitchFrames
                 bt = .3 * (lvgPOff(k) - lvgPOn(k))
                 IF bt > .17 THEN bt = .17
                 IF bt < .02 THEN bt = .02
+                tFrom = tLast: tAt = t
+                x = lvgPOn(k) - lvgNote(i).port / 2000
+                IF tAt < x THEN tAt = x
             END IF
+            tNow = 0
             x = (t - lvgPOn(k)) / bt
             IF x < 0 THEN x = 0
-            IF x < 1 THEN p = p + tIn * (1 + COS(pi * x)) / 2
+            IF x < 1 THEN tNow = tIn * (1 + COS(pi * x)) / 2: p = p + tNow
             x = (lvgPEnd(k) - t) / (bt * .7)
             IF x < 0 THEN x = 0
-            IF x < 1 THEN p = p + tOut * (1 + COS(pi * x)) / 2
+            IF x < 1 THEN x = tOut * (1 + COS(pi * x)) / 2: p = p + x: tNow = tNow + x
+            ' between tied notes the slide out of one glides into the slide of the next
+            IF lvgPLeg(k) THEN
+                pt = lvgNote(i).port / 1000
+                IF pt < .05 THEN pt = .05
+                x = (t - tAt) / pt
+                IF x < 0 THEN x = 0
+                IF x < 1 THEN x = (tFrom - tNow) * (1 + COS(pi * x)) / 2: p = p + x: tNow = tNow + x
+            END IF
+            tLast = tNow
         END IF
         depth = lvgNote(i).vib
         IF depth < 0 THEN
@@ -2494,24 +2598,30 @@ END SUB
 ' The loudness of a pulse train of pitch f0 through the formant filters.
 FUNCTION lvFilterGain# (f0 AS DOUBLE, f1 AS DOUBLE, f2 AS DOUBLE, f3 AS DOUBLE, b1 AS DOUBLE, b2 AS DOUBLE, b3 AS DOUBLE)
     DIM h AS LONG, k AS LONG, w AS DOUBLE, m AS DOUBLE, tot AS DOUBLE, r AS DOUBLE, a AS DOUBLE, b AS DOUBLE, c AS DOUBLE
-    DIM re AS DOUBLE, im AS DOUBLE, fq AS DOUBLE, bw AS DOUBLE
+    DIM re AS DOUBLE, im AS DOUBLE, fq AS DOUBLE, bw AS DOUBLE, c1 AS DOUBLE, c2 AS DOUBLE, s1 AS DOUBLE, s2 AS DOUBLE
     IF f0 < 30 THEN EXIT FUNCTION
+    ' the filters are the same for every harmonic
+    FOR k = 1 TO 5
+        SELECT CASE k
+            CASE 1: fq = f1: bw = b1
+            CASE 2: fq = f2: bw = b2
+            CASE 3: fq = f3: bw = b3
+            CASE 4: fq = lvgVF4: bw = 250
+            CASE 5: fq = lvgVF5: bw = 300
+        END SELECT
+        r = EXP(-3.141592653589793# * bw / lvgRate)
+        c = -r * r: b = 2 * r * COS(6.283185307179586# * fq / lvgRate): a = 1 - b - c
+        lvgGa(k) = a: lvgGb(k) = b: lvgGc(k) = c
+    NEXT
     FOR h = 1 TO 200
         IF h * f0 > 5000 THEN EXIT FOR
         w = 6.283185307179586# * h * f0 / lvgRate
         m = 1 / h
+        c1 = COS(w): c2 = COS(2 * w): s1 = SIN(w): s2 = SIN(2 * w)
         FOR k = 1 TO 5
-            SELECT CASE k
-                CASE 1: fq = f1: bw = b1
-                CASE 2: fq = f2: bw = b2
-                CASE 3: fq = f3: bw = b3
-                CASE 4: fq = lvgVF4: bw = 250
-                CASE 5: fq = lvgVF5: bw = 300
-            END SELECT
-            r = EXP(-3.141592653589793# * bw / lvgRate)
-            c = -r * r: b = 2 * r * COS(6.283185307179586# * fq / lvgRate): a = 1 - b - c
-            re = 1 - b * COS(w) - c * COS(2 * w): im = b * SIN(w) + c * SIN(2 * w)
-            m = m * a / SQR(re * re + im * im)
+            b = lvgGb(k): c = lvgGc(k)
+            re = 1 - b * c1 - c * c2: im = b * s1 + c * s2
+            m = m * lvgGa(k) / SQR(re * re + im * im)
         NEXT
         tot = tot + m * m
     NEXT
@@ -2560,7 +2670,9 @@ SUB lvSynth
     DIM y1(1 TO 24) AS DOUBLE, y2(1 TO 24) AS DOUBLE, r AS DOUBLE
     DIM bb0 AS DOUBLE, ba1 AS DOUBLE, ba2 AS DOUBLE, bx1 AS DOUBLE, bx2 AS DOUBLE, by1 AS DOUBLE, by2 AS DOUBLE
     DIM w0 AS DOUBLE, al AS DOUBLE, a0 AS DOUBLE, q AS DOUBLE, ff AS DOUBLE, fb AS DOUBLE
-    DIM nq AS LONG
+    DIM nq AS LONG, rn AS _INTEGER64, moving AS LONG, n0 AS LONG, m AS LONG, i AS LONG
+    DIM xs(0 TO 15) AS DOUBLE, hs(0 TO 15) AS DOUBLE
+    DIM a1 AS DOUBLE, b1 AS DOUBLE, c1 AS DOUBLE, u1 AS DOUBLE, u2 AS DOUBLE
     pi2 = 6.283185307179586#
     ns = lvgFrN * lvgHop
     lvgOutN = ns
@@ -2577,67 +2689,82 @@ SUB lvSynth
         IF nq = 24 OR fb > lvgRate * .47 THEN EXIT DO
         nq = nq + 1: fq(nq) = fb: bw(nq) = 200 + fb * .08
     LOOP
-    FOR n = 0 TO ns - 1
-        IF (n AND 15) = 0 THEN
-            f = n \ lvgHop: fr = (n - f * lvgHop) / lvgHop
-            IF f >= lvgFrN THEN f = lvgFrN - 1: fr = 1
-            f0 = lvgFr(0, f) * (1 - fr) + lvgFr(0, f + 1) * fr
-            av = lvgFr(1, f) * (1 - fr) + lvgFr(1, f + 1) * fr
-            ah = lvgFr(2, f) * (1 - fr) + lvgFr(2, f + 1) * fr
-            af = lvgFr(3, f) * (1 - fr) + lvgFr(3, f + 1) * fr
-            ff = lvgFr(4, f) * (1 - fr) + lvgFr(4, f + 1) * fr
-            fb = lvgFr(5, f) * (1 - fr) + lvgFr(5, f + 1) * fr
-            FOR k = 1 TO 3
-                fq(k) = lvgFr(5 + k, f) * (1 - fr) + lvgFr(5 + k, f + 1) * fr
-                bw(k) = lvgFr(8 + k, f) * (1 - fr) + lvgFr(8 + k, f + 1) * fr
-            NEXT
-            FOR k = 1 TO nq
-                IF fq(k) > lvgRate * .45 THEN fq(k) = lvgRate * .45
-                r = EXP(-3.141592653589793# * bw(k) / lvgRate)
-                rc(k) = -r * r: rb(k) = 2 * r * COS(pi2 * fq(k) / lvgRate): ra(k) = 1 - rb(k) - rc(k)
-            NEXT
-            ' the band of the hiss, with a peak gain of 1
-            w0 = pi2 * ff / lvgRate: q = ff / fb: IF q < .3 THEN q = .3
-            al = SIN(w0) / (2 * q): a0 = 1 + al
-            bb0 = al / a0: ba1 = -2 * COS(w0) / a0: ba2 = (1 - al) / a0
-            ' a softer voice is darker
-            tilt = lvgVDark + .4 * (1 - av)
-            IF tilt < lvgVDark THEN tilt = lvgVDark
-            IF tilt > .6 THEN tilt = .6
-        END IF
-        ' the glottis: one period after the other, each a little different
-        ph = ph + f0p / lvgRate
-        IF ph >= 1 THEN
-            ph = ph - 1
-            f0p = f0 * (1 + lvgVJit * (lvRand + lvRand - 1) * 1.7)
-            ampP = 1 + lvgVShim * (lvRand + lvRand - 1) * 1.7
-        END IF
-        IF ph < tp THEN
-            flow = .5 * (1 - COS(3.141592653589793# * ph / tp))
-        ELSEIF ph < tp + tn THEN
-            flow = COS(1.5707963267948966# * (ph - tp) / tn)
-        ELSE
-            flow = 0
-        END IF
-        src = (flow - flowPrev) * lvgRate / f0p * .12
-        flowPrev = flow
-        srcT = srcT + (1 - tilt) * (src - srcT)
-        nz = lvRand * 2 - 1
-        nz2 = lvRand * 2 - 1
-        lp = lp + .3 * (nz - lp)
-        IF flow > .1 THEN asp = lp * (ah + lvgVBr * av) ELSE asp = lp * (ah + lvgVBr * av * .35)
-        x = av * ampP * srcT + asp * .5
-        FOR k = 1 TO nq
-            y = ra(k) * x + rb(k) * y1(k) + rc(k) * y2(k)
-            y2(k) = y1(k): y1(k) = y
-            x = y
+    ' 16 samples at a time: first what goes into the filters, then one filter after the other
+    FOR n0 = 0 TO ns - 1 STEP 16
+        n = n0: m = ns - n0 - 1
+        IF m > 15 THEN m = 15
+        f = n \ lvgHop: fr = (n - f * lvgHop) / lvgHop
+        IF f >= lvgFrN THEN f = lvgFrN - 1: fr = 1
+        f0 = lvgFr(0, f) * (1 - fr) + lvgFr(0, f + 1) * fr
+        av = lvgFr(1, f) * (1 - fr) + lvgFr(1, f + 1) * fr
+        ah = lvgFr(2, f) * (1 - fr) + lvgFr(2, f + 1) * fr
+        af = lvgFr(3, f) * (1 - fr) + lvgFr(3, f + 1) * fr
+        ff = lvgFr(4, f) * (1 - fr) + lvgFr(4, f + 1) * fr
+        fb = lvgFr(5, f) * (1 - fr) + lvgFr(5, f + 1) * fr
+        FOR k = 1 TO 3
+            fq(k) = lvgFr(5 + k, f) * (1 - fr) + lvgFr(5 + k, f + 1) * fr
+            bw(k) = lvgFr(8 + k, f) * (1 - fr) + lvgFr(8 + k, f + 1) * fr
         NEXT
-        fric = bb0 * nz2 - bb0 * bx2 - ba1 * by1 - ba2 * by2
-        bx2 = bx1: bx1 = nz2: by2 = by1: by1 = fric
-        y = x + fric * af * 2
-        ' no DC
-        dcy = y - dcx + .995 * dcy: dcx = y
-        lvgOut(n) = dcy
+        ' only the first three formants move
+        IF n = 0 THEN moving = nq ELSE moving = 3
+        FOR k = 1 TO moving
+            IF fq(k) > lvgRate * .45 THEN fq(k) = lvgRate * .45
+            r = EXP(-3.141592653589793# * bw(k) / lvgRate)
+            rc(k) = -r * r: rb(k) = 2 * r * COS(pi2 * fq(k) / lvgRate): ra(k) = 1 - rb(k) - rc(k)
+        NEXT
+        ' the band of the hiss, with a peak gain of 1
+        w0 = pi2 * ff / lvgRate: q = ff / fb: IF q < .3 THEN q = .3
+        al = SIN(w0) / (2 * q): a0 = 1 + al
+        bb0 = al / a0: ba1 = -2 * COS(w0) / a0: ba2 = (1 - al) / a0
+        ' a softer voice is darker
+        tilt = lvgVDark + .4 * (1 - av)
+        IF tilt < lvgVDark THEN tilt = lvgVDark
+        IF tilt > .6 THEN tilt = .6
+        FOR i = 0 TO m
+            ' the glottis: one period after the other, each a little different
+            ph = ph + f0p / lvgRate
+            IF ph >= 1 THEN
+                ph = ph - 1
+                f0p = f0 * (1 + lvgVJit * (lvRand + lvRand - 1) * 1.7)
+                ampP = 1 + lvgVShim * (lvRand + lvRand - 1) * 1.7
+            END IF
+            IF ph < tp THEN
+                flow = .5 * (1 - COS(3.141592653589793# * ph / tp))
+            ELSEIF ph < tp + tn THEN
+                flow = COS(1.5707963267948966# * (ph - tp) / tn)
+            ELSE
+                flow = 0
+            END IF
+            src = (flow - flowPrev) * lvgRate / f0p * .12
+            flowPrev = flow
+            srcT = srcT + (1 - tilt) * (src - srcT)
+            ' (lvRand, twice for every sample)
+            rn = (lvgRnd * 1664525 + 1013904223) AND 4294967295&&
+            lvgRnd = (rn * 1664525 + 1013904223) AND 4294967295&&
+            nz = rn / 4294967296# * 2 - 1
+            nz2 = lvgRnd / 4294967296# * 2 - 1
+            lp = lp + .3 * (nz - lp)
+            IF flow > .1 THEN asp = lp * (ah + lvgVBr * av) ELSE asp = lp * (ah + lvgVBr * av * .35)
+            x = av * ampP * srcT + asp * .5
+            xs(i) = x
+            fric = bb0 * nz2 - bb0 * bx2 - ba1 * by1 - ba2 * by2
+            bx2 = bx1: bx1 = nz2: by2 = by1: by1 = fric
+            hs(i) = fric * af * 2
+        NEXT
+        FOR k = 1 TO nq
+            a1 = ra(k): b1 = rb(k): c1 = rc(k): u1 = y1(k): u2 = y2(k)
+            FOR i = 0 TO m
+                y = a1 * xs(i) + b1 * u1 + c1 * u2
+                u2 = u1: u1 = y: xs(i) = y
+            NEXT
+            y1(k) = u1: y2(k) = u2
+        NEXT
+        FOR i = 0 TO m
+            y = xs(i) + hs(i)
+            ' no DC
+            dcy = y - dcx + .995 * dcy: dcx = y
+            lvgOut(n0 + i) = dcy
+        NEXT
     NEXT
 END SUB
 
@@ -2688,16 +2815,17 @@ FUNCTION SingMissing$
 END FUNCTION
 
 SUB lvWriteWav (file AS STRING, a AS LONG, b AS LONG)
-    DIM f AS LONG, n AS LONG, i AS LONG, v AS LONG, hdr AS STRING, dat AS STRING, e AS LONG
+    DIM f AS LONG, n AS LONG, i AS LONG, v AS LONG, hdr AS STRING, e AS LONG
     n = b - a
     IF n < 0 THEN n = 0
-    dat = SPACE$(n * 2)
+    REDIM dat(0 TO n) AS INTEGER
     FOR i = 0 TO n - 1
         v = CLNG(lvgOut(a + i) * 32767)
         IF v > 32767 THEN v = 32767
         IF v < -32768 THEN v = -32768
-        MID$(dat, i * 2 + 1, 2) = MKI$(v)
+        dat(i) = v
     NEXT
+    IF n THEN REDIM _PRESERVE dat(0 TO n - 1) AS INTEGER
     hdr = "RIFF" + MKL$(36 + n * 2) + "WAVE" + "fmt " + MKL$(16) + MKI$(1) + MKI$(1)
     hdr = hdr + MKL$(lvgRate) + MKL$(lvgRate * 2) + MKI$(2) + MKI$(16) + "data" + MKL$(n * 2)
     f = FREEFILE
@@ -2706,7 +2834,7 @@ SUB lvWriteWav (file AS STRING, a AS LONG, b AS LONG)
         CLOSE #f
         OPEN file FOR BINARY AS #f
         PUT #f, 1, hdr
-        PUT #f, , dat
+        IF n THEN PUT #f, , dat()
         CLOSE #f
     CATCH e
         CLOSE #f
@@ -2989,7 +3117,7 @@ END FUNCTION
 ' The aliases still to record: the ones the song needs and the ones in the
 ' folder's reclist.txt that the voicebank does not have, each once.
 FUNCTION VoiceBankMissing$ (folder AS STRING)
-    DIM i AS LONG, k AS LONG, a AS STRING, r AS STRING, need AS STRING, ok AS LONG, t AS STRING
+    DIM i AS LONG, k AS LONG, a AS STRING, r AS STRING, need AS STRING, ok AS LONG, t AS STRING, p AS LONG
     lvInit
     need = VoiceBankNeeded$
     IF _FILEEXISTS(lvJoin$(folder, "reclist.txt")) THEN
@@ -2997,14 +3125,16 @@ FUNCTION VoiceBankMissing$ (folder AS STRING)
         FOR i = 1 TO LEN(t)
             IF ASC(t, i) < 32 THEN MID$(t, i, 1) = " "
         NEXT
+        p = 1
         FOR k = 1 TO lvWords(t)
-            a = lvItem$(t, k)
+            a = lvNextWord$(t, p)
             IF INSTR(" " + need + " ", " " + a + " ") = 0 THEN need = need + " " + a
         NEXT
     END IF
     ok = VoiceBankLoad(folder)
+    p = 1
     FOR k = 1 TO lvWords(need)
-        a = lvItem$(need, k)
+        a = lvNextWord$(need, p)
         IF lvBankFind(a, SingPhonemes$(a)) = 0 THEN
             r = r + " " + a
         ELSE
@@ -3020,7 +3150,7 @@ END FUNCTION
 
 ' Writes reclist.txt into the folder: the aliases to record, one a line.
 SUB VoiceBankWriteList (folder AS STRING, aliases AS STRING)
-    DIM f AS LONG, k AS LONG, e AS LONG
+    DIM f AS LONG, k AS LONG, e AS LONG, p AS LONG
     lvInit
     lvgErr = ""
     lvMakeDir folder
@@ -3028,8 +3158,9 @@ SUB VoiceBankWriteList (folder AS STRING, aliases AS STRING)
     f = FREEFILE
     TRY
         OPEN lvJoin$(folder, "reclist.txt") FOR OUTPUT AS #f
+        p = 1
         FOR k = 1 TO lvWords(aliases)
-            PRINT #f, lvItem$(aliases, k)
+            PRINT #f, lvNextWord$(aliases, p)
         NEXT
         CLOSE #f
     CATCH e
@@ -3118,7 +3249,7 @@ END FUNCTION
 ' WAV file (<alias>.wav, with "_" after each capital letter: kE_.wav) in the
 ' folder but no line yet. Gives how many.
 FUNCTION VoiceBankAnalyze& (folder AS STRING)
-    DIM t AS STRING, k AS LONG, a AS STRING, n AS LONG, have AS STRING, i AS LONG, w AS STRING, bad AS STRING
+    DIM t AS STRING, k AS LONG, a AS STRING, n AS LONG, have AS STRING, i AS LONG, w AS STRING, bad AS STRING, p AS LONG
     lvInit
     lvgErr = ""
     IF NOT _FILEEXISTS(lvJoin$(folder, "reclist.txt")) THEN EXIT FUNCTION
@@ -3132,8 +3263,9 @@ FUNCTION VoiceBankAnalyze& (folder AS STRING)
             FOR i = 1 TO lvgBkN: have = have + " " + lvgBkAlias(i) + " ": NEXT
         END IF
     END IF
+    p = 1
     FOR k = 1 TO lvWords(t)
-        a = lvItem$(t, k)
+        a = lvNextWord$(t, p)
         IF INSTR(have, " " + a + " ") = 0 THEN
             w = lvJoin$(folder, lvAliasFile$(a))
             IF NOT _FILEEXISTS(w) THEN w = lvJoin$(folder, a + ".wav")

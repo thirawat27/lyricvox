@@ -56,23 +56,26 @@ SongScript "t112 voice=child F G A C5 A:4 G:4 | あさのひかり"
 | `r`, `r:2` | a rest |
 | `\|` | a bar line, only for the eye |
 | `vel=90 vib=30 rate=5 delay=.3 port=80 bend=-100` | settings for the notes that follow |
-| `voice=male title=My_song seed=3 gender=1.1 breath=.2 volume=90` | settings for the song (`_` is a space in a title) |
+| `voice=male title=My_song seed=3 gender=1.1 breath=.2 volume=90 tone=.5` | settings for the song (`_` is a space in a title) |
 | `# ...` | a comment, to the end of the line |
 | any other word | lyrics |
 
 The syllables of the lyrics go to the notes in order: the next syllable goes to the next note that
 has none. It does not matter where the words stand, so `"C4 D4 E4 สวัสดี"` and
 `"สวัสดี C4 D4 E4"` sing the same. Lyrics left over, or a word that is not right (`C4:5`, `l5`,
-a tempo outside 10 to 1000), end up in `SongError$`.
+a tempo outside 10 to 1000), end up in `SongError$`. A song has one voice: a note that starts
+while another is still sung ends that one for good.
 
 ## Lyrics
 
 **Thai** is split into syllables by its spelling: `สวัสดี` gives `ส วัส ดี`, `ความรัก` gives
 `ความ รัก`. Each syllable becomes an initial consonant (clusters such as `คร` and `กล`
 included), a vowel that is short or long, and a final consonant: `ครับ` is `kh r a p` and `เพลง`
-is `ph l e: N`. Tone marks are read but not sung, because the melody sets the pitch. The vowel
-length stays. Spelling does not always show where a syllable ends (`ขนม` is `ข นม`). When the
-split is wrong, write the syllables yourself: spaces and hyphens part them (`สวัส-ดี`).
+is `ph l e: N`. The melody sets the pitch, and the tone of each syllable (from its spelling,
+`SingTone`) adds a short slide into the note and out of it, up to 2.2 semitones.
+`VoiceSet "tone", 0` turns the slides off and 2 doubles them. The vowel length stays. Spelling
+does not always show where a syllable ends (`ขนม` is `ข นม`). When the split is wrong, write the
+syllables yourself: spaces and hyphens part them (`สวัส-ดี`).
 
 **Japanese** kana is split into morae. A small `ゃ ゅ ょ ぁ ぃ...` or a small `っ` stays with
 the kana before it, while `ん` and `ー` are morae of their own. `きって` gives `きっ て`, and
@@ -95,7 +98,7 @@ portamento between notes that touch, bends, and loudness by note velocity. A con
 before the beat, so the vowel lands on it.
 
 `VoiceSet "gender", 1.1` makes every formant higher or lower. `VoiceSet "breath", .3` changes
-how breathy the voice is.
+how breathy the voice is. `VoiceSet "tone", .5` makes the slides of the Thai tones smaller.
 
 ## Voicebanks
 

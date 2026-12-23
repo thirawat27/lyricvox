@@ -40,8 +40,12 @@ Note settings:
 | `vib` | -1 | vibrato depth in cents (up to 200). With -1, notes longer than 0.4 s get 20 cents and shorter notes get none |
 | `rate` | 5.5 | vibrato speed in Hz (0.5..12) |
 | `delay` | 0.3 | how much of the note passes before the vibrato starts (0..1); the vibrato then grows over 0.25 s |
-| `port` | 60 | the glide from the note before, in ms (0..1000), centred on the beat. Used only when the notes touch (gap < 30 ms) |
+| `port` | 60 | the glide from the note before, in ms (0..1000), centred on the beat. Used only when the notes touch (gap < 30 ms). The tone of a Thai syllable glides over the same time, at least 50 ms |
 | `bend` | 0 | the note starts this many cents away (±2400) and glides to its pitch over `port` ms (at least 50) |
+
+A song has one voice. A note that starts while another is still sung ends that one for good, also
+when the new note is the shorter of the two: the rest of the long note is silent. `SongLength`
+still counts to the end of the long note.
 
 ## Song text: script and project
 
@@ -55,10 +59,11 @@ Note settings:
 
 Script words: `t<bpm>`, `l<len>`, `o<octave>`, `>`, `<`, notes `C4`, `F#4:8`, `Bb3:2+8`, `E:4.`,
 `G:480t`, rests `r` and `r:<len>`, `|`, `key=value` settings (`voice title seed tempo vel vib
-rate delay port bend gender breath volume`) and `#` comments. Any other word is lyrics. Lengths are
-`1 2 4 8 16 32 64` with up to two dots, triplets `3 6 12 24`, ticks `480t`, and sums with `+`.
+rate delay port bend gender breath volume tone`) and `#` comments. Any other word is lyrics. Lengths are
+`1 2 4 8 16 32 64` with up to two dots, triplets `3 6 12 24`, ticks `480t` (a whole number), and sums with `+`.
 Mistakes are collected in `SongError$`, and the rest of the script is still read: an unknown
-setting, a note, length or octave written wrong (`C4:5`, `H4`, `l5`), a tempo outside 10..1000,
+setting, a note, length or octave written wrong (`C4:5`, `C4:4+`, `C4:4...`, `H4`, `l5`), a tempo
+outside 10..1000, a seed or a number of ticks over 2147483647 (also of all notes together),
 kanji and numbers in the lyrics, lyrics without notes.
 
 Project file:
@@ -68,7 +73,7 @@ lyricvox 1
 title My song
 voice female
 seed 1
-gender 1.1            (only when not 1; also breath, volume)
+gender 1.1            (only when not 1; also breath, tone, volume)
 tempo 0 120
 tempo 1920 90
 note 0 480 C4 สวัส
@@ -79,7 +84,9 @@ note 960 960 E4 _     (_ = no lyric)
 A note line holds its start, length, pitch name and lyric, followed by the settings that differ
 from the defaults. Lines starting with `#` are comments; they and empty lines may also stand before
 the first line. A space inside a lyric is written as a no-break space (U+00A0). A tempo outside
-10..1000 and a note line without a start, a length and a pitch are left out and reported.
+10..1000, a note line without a start, a length and a pitch, and a line with a number that does not
+fit in 32 bits are left out and reported. The first tempo counts from tick 0, whatever its tick is.
+Line ends and other control characters in the title and the voice are written as spaces.
 
 ## Lyrics
 
@@ -88,12 +95,29 @@ the first line. A space inside a lyric is written as a no-break space (U+00A0). 
 | `SingSplit$(text$)` | syllables separated by spaces: `"สวัสดี"` gives `"ส วัส ดี"` and `"きって"` gives `"きっ て"` |
 | `SingSyllables(text$)` | how many |
 | `SingPhonemes$(syllable$)` | `"ครับ"` gives `"kh r a p"`, `"しゃ"` gives `"sh a"`, and `"ん"` gives `"N"` |
+| `SingTone(syllable$)` | the tone of a Thai syllable by its spelling: 0 mid, 1 low, 2 falling, 3 high, 4 rising; 0 for other languages |
 | `SingLanguage$(text$)` | `"th"`, `"ja"`, `"romaji"` or `""` |
 | `SingRomaji$(kana$)` | `"しんや"` gives `"shin'ya"` |
 | `SingAlias$(syllable$)` | the name of the syllable in a voicebank: `"し"` gives `"shi"` and `"ครับ"` gives `"khrap"` |
 
 Hyphens and spaces split syllables by hand. A word containing a hyphen is not split any further.
 `~` and `ー` hold the vowel before. `[k.a:.N]` gives phonemes directly.
+
+Thai tones: with the voice setting `tone` above 0 (it is 1 by default) the pitch slides into a note,
+and out of it, by the tone of its syllable. The sizes below are in semitones for `tone` 1. The slide
+in takes the first 30% of the note, at most 0.17 s, and the slide out 0.7 of that time at its end.
+
+| tone | starts at | ends at |
+|---|---|---|
+| mid | 0 | 0 |
+| low | +0.5 | -0.6 |
+| falling | +1.4 | -1.2 |
+| high | -0.6 | +0.4 |
+| rising | -2.2 | 0 |
+
+A syllable that is only a consonant of the high or mid class gives its class to the note after it when
+the notes touch and that note starts with ง ญ น ม ย ร ล ว: `ข นม` is sung low, rising. `SingTone` looks at
+one syllable alone, so `SingTone("นม")` is still 0.
 
 Phonemes:
 
@@ -134,7 +158,7 @@ A render's peak is normalized to 0.9 × `volume`/100 of full scale.
 | | |
 |---|---|
 | `VoiceList$` | `"female male child"` |
-| `VoiceSet name$, value`, `VoiceGet(name$)` | `"gender"` 0.7..1.4 scales every formant (1 = the voice as it is); `"breath"` 0..1 (-1 = the voice's own); `"volume"` 0..100 |
+| `VoiceSet name$, value`, `VoiceGet(name$)` | `"gender"` 0.7..1.4 scales every formant (1 = the voice as it is); `"breath"` 0..1 (-1 = the voice's own); `"volume"` 0..100; `"tone"` 0..2 is how far the tones of Thai syllables move the pitch (1 by default, 0 = not at all) |
 | `VoiceFormants$(vowel$, voice$)` | the first three formant targets in Hz, as `"F1 F2 F3"` |
 
 The male voice uses these vowel targets (Hz). The female and child voices scale them by about
@@ -142,9 +166,9 @@ The male voice uses these vowel targets (Hz). The female and child voices scale 
 
 | | a | i | u | e | o | E | O | M | 7 |
 |---|---|---|---|---|---|---|---|---|---|
-| F1 | 750 | 290 | 330 | 430 | 460 | 610 | 620 | 340 | 480 |
-| F2 | 1250 | 2250 | 900 | 2050 | 850 | 1850 | 950 | 1400 | 1350 |
-| F3 | 2550 | 2950 | 2300 | 2650 | 2450 | 2550 | 2500 | 2400 | 2450 |
+| F1 | 780 | 310 | 350 | 430 | 460 | 650 | 620 | 365 | 480 |
+| F2 | 1400 | 2200 | 800 | 2020 | 820 | 1750 | 970 | 1420 | 1420 |
+| F3 | 2600 | 3000 | 2400 | 2640 | 2650 | 2500 | 2600 | 2400 | 2500 |
 
 When a note is high, F1 is raised to stay above 1.1 × f0, as singers open the mouth.
 

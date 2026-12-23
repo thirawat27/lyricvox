@@ -12,6 +12,9 @@ t5 C4 a tempo=5000 D4 a -> 2 at 120 bpm: C4=a D4=a [not understood: t5 tempo=500
 C4 D4 12 桜ら la -> 2 at 120 bpm: C4=ら D4=la [not understood: 12 桜ら]
 C4 D4 E4 C-ka la-la -> 3 at 120 bpm: C4=C D4=ka E4=la [lyrics without notes: la]
 C4 [k.7] A Bb -> 3 at 120 bpm: C4=[k.7] A4= A#4= []
+C4:4+ D4:+4 E4:4... F4:4x8t G4:2.+8 l4... l8+ r:4+ C4 a a -> 2 at 120 bpm: G4=a C4=a [not understood: C4:4+ D4:+4 E4:4... F4:4x8t l4... l8+ r:4+]
+C4:99999999999t D4:2147483647t+1t seed=99999999999 r:2147483000t E4 F4 a -> 1 at 120 bpm: E4=a [not understood: C4:99999999999t D4:2147483647t+1t seed=99999999999 F4]
+seed 1 
 -1 -1  60 
 -- project files
 -1  1  1  90  []
@@ -20,11 +23,22 @@ C4 [k.7] A Bb -> 3 at 120 bpm: C4=[k.7] A4= A#4= []
  0  1  1  120  [not a note: note 0]
  0  0  1  120  [not a note: note 0 x C4 a]
 -1  1  1  120  []
+ 0  1  1  120  [number out of range: seed 99999999999]
+ 0  1  1  120  [number out of range: tempo 99999999999 90]
+ 0  0  1  120  [number out of range: note 99999999999 480 C4 a]
+ 0  0  1  120  [number out of range: note 0 99999999999 C4 a]
+ 0  0  1  120  [number out of range: note 2147483647 480 C4 a]
+-1  1  90  0  667  1333  0  667 
+ 0  2  100  0  600  1200  0  600 
+-1  2  60  0  1000  1500  0  1000 
+-1  1  90  0  667  1333  0  667 
+-1  [one two three  note 0 480 C4 x] [a bank] 0 -1  []
 []-1  [ka n] [a b] [a_b] [] 2000000003 
 -- sorting
 out of order: 0 
 -- long lyrics
 sung -1  []
+words:  39000  39000  [k.a] sa so do, quick: -1 
 -- a voice that is not there
  0  no voice.txt in femal
 -1  []

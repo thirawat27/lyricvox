@@ -4,7 +4,7 @@
 '$IMPORT:'lyricvox'
 $CONSOLE:ONLY
 DIM i AS LONG, k AS LONG, n AS LONG, ok AS LONG, t AS STRING, s AS STRING, nl AS STRING, d AS STRING
-DIM pcm AS STRING, fmt AS STRING, bad AS LONG, x AS SINGLE
+DIM pcm AS STRING, fmt AS STRING, bad AS LONG, x AS SINGLE, tm AS DOUBLE
 nl = CHR$(10)
 
 PRINT "-- seeds"
@@ -26,6 +26,10 @@ Script "t5 C4 a tempo=5000 D4 a"
 Script "C4 D4 12 桜ら la"
 Script "C4 D4 E4 C-ka la-la"
 Script "C4 [k.7] A Bb"
+' lengths and numbers that are not right
+Script "C4:4+ D4:+4 E4:4... F4:4x8t G4:2.+8 l4... l8+ r:4+ C4 a a"
+Script "C4:99999999999t D4:2147483647t+1t seed=99999999999 r:2147483000t E4 F4 a"
+PRINT "seed"; SongSeed
 PRINT SongPitchNumber(" 4"); SongPitchNumber(" "); SongPitchNumber("C4")
 
 PRINT "-- project files"
@@ -35,6 +39,22 @@ Project "lyricvox 1" + nl + "tempo 0 100" + nl + "tempo 480 -5" + nl + "note 0 4
 Project "lyricvox 1" + nl + "note 0" + nl + "note 0 480 60 a" + nl
 Project "lyricvox 1" + nl + "note 0 x C4 a" + nl
 Project "lyricvox 1" + nl + "note 0 480 C4" + nl
+Project "lyricvox 1" + nl + "seed 99999999999" + nl + "note 0 480 C4 a" + nl
+Project "lyricvox 1" + nl + "tempo 99999999999 90" + nl + "note 0 480 C4 a" + nl
+Project "lyricvox 1" + nl + "note 99999999999 480 C4 a" + nl
+Project "lyricvox 1" + nl + "note 0 99999999999 C4 a" + nl
+Project "lyricvox 1" + nl + "note 2147483647 480 C4 a" + nl
+' seconds are counted from tick 0, wherever the first tempo stands
+Times "tempo 1920 90"
+Times "tempo 0 5" + nl + "tempo 480 100" + nl + "tempo 960 50"
+Times "tempo -960 200" + nl + "tempo -480 60" + nl + "tempo 480 120"
+Times "tempo -480 60" + nl + "tempo 0 90"
+' a title and a voice of more than one line
+SongNew
+SongSetTitle "one" + nl + "two" + CHR$(9) + "three" + CHR$(13) + nl + "note 0 480 C4 x"
+SongSetVoice "a" + nl + "bank"
+t = SongText$
+PRINT SongFromText(t); " ["; SongTitle$; "] ["; SongVoice$; "]"; SongNoteCount; (SongText$ = t); " ["; SongError$; "]"
 SongNew
 n = SongAddNote(0, 480, 60, "ka n")
 n = SongAddNote(480, 480, 60, "a" + CHR$(9) + "b")
@@ -67,6 +87,15 @@ SongNew
 n = SongAddNote(0, 480, 60, t)
 n = SongAddNote(480, 480, 60, "~")
 PRINT "sung "; SingRender > 0; " ["; SongError$; "]"
+
+' thirty thousand words: the time grows with their number, not with its square
+t = ""
+FOR i = 1 TO 3000: t = t + "la  ki ~ [k.a] sa-ku ra ka-ta-na mi so do ": NEXT
+SongNew
+FOR i = 1 TO 39000: n = SongAddNote(i * 480, 480, 60, ""): NEXT
+tm = TIMER(.001)
+n = SongLyrics(t, 1)
+PRINT "words: "; SingSyllables(t); n; " "; SongNoteLyric$(4); " "; SongNoteLyric$(5); " "; SongNoteLyric$(38999); " "; SongNoteLyric$(39000); ", quick: "; TIMER(.001) - tm < 10
 
 PRINT "-- a voice that is not there"
 SongNew
@@ -169,6 +198,13 @@ SUB Project (t AS STRING)
     DIM ok AS LONG
     ok = SongFromText(t)
     PRINT ok; SongNoteCount; SongTempoCount; SongTempoBpm(0); " ["; SongError$; "]"
+END SUB
+
+' A project with these lines of tempo: the seconds at ticks 0, 480 and 960.
+SUB Times (tempos AS STRING)
+    DIM ok AS LONG
+    ok = SongFromText("lyricvox 1" + CHR$(10) + tempos + CHR$(10) + "note 0 480 C4 a")
+    PRINT ok; SongTempoCount; SongTempoBpm(0); CLNG(SongSeconds(0) * 1000); CLNG(SongSeconds(480) * 1000); CLNG(SongSeconds(960) * 1000); SongTick(0); CLNG(SongLength * 1000)
 END SUB
 
 ' A WAV file as a string; dif is added to the size in its header.
