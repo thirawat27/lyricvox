@@ -3,8 +3,8 @@
 A singing voice synthesizer for [QBNex](https://github.com/thirawat27/QBNex). Write a melody with
 lyrics in Thai or Japanese (kana or romaji) and lyricvox sings it into a WAV file. It has a voice of
 its own, made by formant synthesis, so it needs no recordings. It can also sing with a voicebank:
-a folder of WAV files that you record, one for each syllable. Everything is QBNex BASIC: one
-module, no native library.
+a folder of WAV files that you record, one for each syllable. Everything is QBNex BASIC, with no
+native library.
 
 [ภาษาไทย](README.th.md)
 
@@ -23,6 +23,16 @@ There are three ways to write a song:
 - **a script**: a line of text such as `"t120 l8 C4 D E:4 สวัส ดี"`, from BASIC or from a file.
 - **a project file** (`.lvx`): the plain text file the studio saves. Programs can load it too.
 
+Songs of other programs can be read as well: MIDI, UST (UTAU) and MusicXML, with their lyrics.
+
+A program imports what it needs:
+
+| module | |
+|---|---|
+| `lyricvox` | songs, tracks, lyrics, voices, voicebanks, WAV files |
+| `lyricvox_files` | the same, and MIDI, UST and MusicXML files, lyrics with times (LRC, SRT) |
+| `lyricvox_edit` | the same as `lyricvox`, and changing many notes, harmony, `SongCheck$` |
+
 ## Install
 
 ```sh
@@ -34,17 +44,19 @@ qbit install ./lyricvox         # or from a copy of this repository
 
 <p align="center"><img src="docs/images/studio.png" width="760" alt="The studio with the melody above in its piano roll"></p>
 
-The melody at the top of this page, opened in the [`studio`](examples/studio.bas).
+The melody at the top of this page, opened in the [`studio`](examples/studio.bas). Its window is made
+with [formkit](https://github.com/thirawat27/formkit).
 
 ## Examples
 
 | | |
 |---|---|
-| [studio](examples/studio.bas) | the editor: a piano roll, lyrics, note settings, playback, WAV export, voicebank tools |
+| [studio](examples/studio.bas) | the editor: a piano roll, lyrics, note settings, tracks, playback, export, voicebank tools. `qbit install lyricvox formkit` |
+| [karaoke](examples/karaoke.bas) | a song in two voices over a band, with the words lit in time, in a window of arcadebox. `qbit install lyricvox arcadebox` |
 | [thai_song](examples/thai_song.bas) | a short Thai song (new words and tune), sung by the female voice |
 | [japanese_song](examples/japanese_song.bas) | a short Japanese song in kana and romaji, sung by the child voice |
 | [voicebank_demo](examples/voicebank_demo.bas) | makes a voicebank of 25 syllables, then sings a tune with it |
-| [sing_file](examples/sing_file.bas) | `sing_file song.lvx out.wav`: sings a project or script file from the command line |
+| [sing_file](examples/sing_file.bas) | `sing_file song.mid out.wav`: sings a song file from the command line, or writes its lyrics with times (`out.srt`) |
 
 ## The script
 
@@ -63,14 +75,44 @@ SongScript "t112 voice=child F G A C5 A:4 G:4 | あさのひかり"
 | `\|` | a bar line, only for the eye |
 | `vel=90 vib=30 rate=5 delay=.3 port=80 bend=-100` | settings for the notes that follow |
 | `voice=male title=My_song seed=3 gender=1.1 breath=.2 volume=90 tone=.5` | settings for the song (`_` is a space in a title) |
+| `track=Low pan=-30 reverb=20` | a new track with this name and its settings (see [Tracks](#tracks-and-the-mix)) |
+| `meter=3/4 section=Chorus` | time signature, name of the part that starts here |
+| `loud=0:50,100:120 tune=0:-100,20:0` | loudness (percent) and pitch (cents) along the notes that follow |
 | `# ...` | a comment, to the end of the line |
 | any other word | lyrics |
 
 The syllables of the lyrics go to the notes in order: the next syllable goes to the next note that
 has none. It does not matter where the words stand, so `"C4 D4 E4 สวัสดี"` and
 `"สวัสดี C4 D4 E4"` sing the same. Lyrics left over, or a word that is not right (`C4:5`, `l5`,
-a tempo outside 10 to 1000), end up in `SongError$`. A song has one voice: a note that starts
+a tempo outside 10 to 1000), end up in `SongError$`. A track has one voice: a note that starts
 while another is still sung ends that one for good.
+
+## Tracks and the mix
+
+```basic
+'$IMPORT:'lyricvox_files'            ' SongSaveLyrics, SongSaveMidi
+'$IMPORT:'lyricvox_edit'             ' SongHarmony, SongRepeat, SongCheck$
+DIM n AS LONG
+SongNew
+SongScript "t100 l4 C4 D4 E4 F4 G4:2 สวัสดี ครับ ลา"
+n = SongHarmony(1, -3, "C")          ' a second voice, a third below
+SongTrackSet 1, "pan", -30
+SongTrackSet n, "pan", 30
+SongTrackSet n, "volume", 60
+SongSet "reverb", 25
+SongRepeat 0, SongBarTick(3)         ' sings the first two bars again
+IF SongCheck$ <> "" THEN PRINT SongCheck$
+IF NOT SingToStereoWav("two.wav") THEN PRINT SongError$
+IF NOT SongSaveLyrics("two.srt") THEN PRINT SongError$
+SongSaveMidi "two.mid"
+```
+
+A song can have up to 32 tracks, each with its voice, volume, place between left and right, reverb,
+echo, chorus and tone controls. `SongSetBacking "band.wav"` puts a recording under them, and
+`SongSet "countin", 1` a bar of clicks before them. All of it is off at first. `SongTranspose`,
+`SongQuantize`, `SongCopyRange` and `SongRepeat` change many notes at once, `SongSetCurve` draws
+loudness and pitch along a note, and `SongImport` reads the songs of other programs. The
+[reference](docs/reference.md) has all of them.
 
 ## Lyrics
 
@@ -129,12 +171,13 @@ gives the ones still missing. Capital letters are other sounds (`kE` is แก, 
 name has a `_` after each one: `kE_.wav`. Banks with plain names such as `kE.wav` still work.
 
 **QBNex cannot record sound**, because it has no audio input. Record each syllable with any
-recorder on a steady pitch, then import the WAV files in the studio's Bank panel or drop them on
+recorder on a steady pitch, then import the WAV files on the studio's Bank page or drop them on
 its window. Files can be 8, 16, 24 or 32-bit or float, mono or stereo, at any rate.
 
 ## The studio
 
 ```sh
+qbit install lyricvox formkit
 qb examples/studio.bas && ./studio song.lvx
 ```
 
@@ -143,16 +186,35 @@ qb examples/studio.bas && ./studio song.lvx
 - Double-click a note (or press Enter) to type its lyric. Tab moves to the next note. Ctrl+L
   types the lyrics of many notes at once.
 - Space plays from the red cursor, which you set by clicking the bar ruler. Ctrl+S saves,
-  Ctrl+O opens, Ctrl+E exports a WAV, and Ctrl+Z undoes.
+  Ctrl+O opens, Ctrl+E exports, and Ctrl+Z undoes.
+- Shift+drag chooses the notes in a box. They are moved together, copied (Ctrl+C, Ctrl+V), repeated
+  (Ctrl+D) and put on the grid (Ctrl+Q). Ctrl+Y does again what was undone.
+- Ctrl+T changes the tempo from the red line on, Ctrl+M the time signature, and Ctrl+K names a
+  section. Drag over the bar numbers and press Loop to hear a part again and again.
+- The Tracks page has more voices, their volume and place, harmony, a backing file, count-in and
+  metronome.
+- Open reads projects, MIDI, UST and MusicXML. Export writes WAV, MIDI and lyrics (LRC, SRT).
+- Unsaved work is asked about before it is lost, and a copy of it is kept every minute.
+- View changes the colours (dark, light).
 - The mouse wheel scrolls, Shift+wheel scrolls in time, Ctrl+wheel zooms, and F1 shows all keys.
 - The orange line is the pitch that will be sung, with its glides and vibrato.
 
-Thai and Japanese lyrics are drawn with the system's fonts. On Windows these are Leelawadee UI or
-Tahoma with MS Gothic or Yu Gothic. On macOS they are Tahoma or Ayuthaya with Arial Unicode or
-Hiragino. On Linux they are Noto Sans Thai or the TLWG fonts (Garuda, Loma, Waree) with Noto
-CJK, Takao, VL Gothic or IPA Gothic. Without such a font the studio shows the romaji of the lyric
-instead. QBNex draws no complex script shaping, so the studio places Thai vowel and tone marks
-itself.
+formkit draws the window and the lyrics with the fonts of the system. Kana are drawn with a font
+that has them: MS Gothic, Yu Gothic, Meiryo or MS Mincho on Windows, Arial Unicode or Hiragino on
+macOS, and Noto CJK, Takao, VL Gothic or IPA Gothic on Linux. Without such a font the piano roll
+shows the romaji of the lyric instead.
+
+## Limits
+
+- It sings Thai and Japanese (kana, romaji). There is no English spelling; write such words in kana,
+  romaji or phonemes. Kanji are not read.
+- A track sings one note at a time, a song has up to 32 tracks, and pitches are
+  MIDI notes 0 to 127.
+- A song is rendered as a whole, in memory: about 12 MB for each minute, and up to
+  50 MB with tracks and effects. It is not made live while it plays.
+- The sound is 44100 Hz, 16-bit. Voicebanks hold one sample for each syllable.
+- `.mxl` files, repeats in MusicXML and the pitch bends of UST and MIDI files are not read.
+- QBNex cannot record sound.
 
 ## Tests
 
@@ -165,7 +227,8 @@ The tests cover Thai and Japanese splitting and phonemes, scripts, project files
 maps. They render songs and measure them: the pitch of every note by autocorrelation and by
 zero crossings, vibrato, glides, bends, note timing, loudness, a sample-for-sample identical
 result for the same seed, and the WAV header. The voicebank test makes a bank, analyses it,
-sings with it and measures the pitch of every note.
+sings with it and measures the pitch of every note. Other cases read and write MIDI, UST, MusicXML,
+LRC and SRT, and measure the mix. One case uses qbtest and arcadebox: `qbit install qbtest arcadebox`.
 
 ## License
 

@@ -1,13 +1,15 @@
 [package]
 name = "lyricvox"
-version = "0.2.0"
+version = "1.0.0"
 description = "A singing voice synthesizer: melodies with Thai or Japanese lyrics sung into WAV files by a formant voice of its own or by a voicebank you record, with a piano roll studio, a script format and project files"
 license = "MIT"
 repository = "https://github.com/thirawat27/lyricvox"
 homepage = "https://github.com/thirawat27/lyricvox"
 keywords = ["singing", "synthesizer", "voice", "audio", "music", "thai", "japanese"]
-qbnex = ">=2.6.2"
+qbnex = ">=2.7.0"
 abi = 1
 
 [modules]
 lyricvox = "bas/lyricvox.bas"
+lyricvox_files = "bas/lyricvox_files.bas"
+lyricvox_edit = "bas/lyricvox_edit.bas"

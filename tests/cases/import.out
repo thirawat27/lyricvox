@@ -1,0 +1,84 @@
+-- MIDI
+-1  [] [drums (channel 10); lyrics that start without a note] Song 110  2  120  3 Verse
+1:0+480 C4 sa  1:480+240 D4 ku  1:720+240 E4 ~  2:960+480 G4   
+-1  []
+1:0+480 C4 la  1:0+480 E4 ~  1:480+480 D4 ~  1:960+480 E4 lo  
+-1  [times are in seconds, the tempo is set to 120]
+1:0+960 C4   
+-- wrong MIDI files
+ 0  not a MIDI file-1 
+ 0  a MIDI file of format 2 (only 0 and 1 are read)-1 
+ 0  a MIDI file without a time division-1 
+ 0  no notes to sing in it-1 
+ 0  not a MIDI file-1 
+ 0  no notes to sing in it-1 
+ 0  a song of more than four hours-1 
+ 0  no notes to sing in it-1 
+-1  [the file is cut short; notes without an end]
+1:0+960 C4   1:480+480 D4   
+changed files read: -1 
+-- MIDI written and read again
+[] 4D 54 68 64 00 00 00 06 00 01 00 03 01 E0 4D 54 72 6B 00 00 00 3C 00 FF 03 0F E0 B8 9F E0 B9 89 E0 B8 B2 E0 B9 83 E0 B8 AA 00 FF 58 04 06 03 18 08 00 FF 51 03 09 89 68 00 FF 06 03 4F 6E 65 8B 
+-1  []
+/Low
+the same song: -1 
+cannot write no such folder/w.mid
+-- UST
+-1  [lyrics that are not kana or letters; notes with a pitch outside 0..127] Test 150  90 
+1:480+240 E4 か  1:720+240 F4 ラー  
+ 80  35  5  .35 -1 
+-1  []
+1:0+480 C4 ฟ้า  
+ 0  a length that is not right in note 1-1 
+ 0  a length that is not right in note 1-1 
+ 0  no notes to sing in it-1 
+-- MusicXML
+-1  [] [verses after the first; grace notes; repeats (sung once)] Rain & ฟ้า 90  3 
+ 1 Voice, 2 Voice 2, 3 Alto,
+2:0+1440 C3   1:0+480 C4 sa  3:0+480 C4 la  1:480+240 F#4 ku  1:720+1200 A#4 ra  1:1920+480 A4 ~  1:2880+960 E5 ฝน  1:2880+960 G5 ~  
+ 0  a compressed score (.mxl): save it as .musicxml-1 
+ 0  a score of the kind score-timewise is not read-1 
+ 0  not a MusicXML score-1 
+ 0  no notes to sing in it-1 
+ 0  a song of more than four hours-1 
+files cut short read: -1 
+ 0  no file nothing.mid -1 
+a script: -1  1 
+-- lyrics with times
+[ti:ฟ้าใส]
+[00:00.50]สวัสดี
+[00:03.00]ko n ni
+[00:06.00]จ้ะ
+[ti:ฟ้าใส]
+[00:00.50]<00:00.50>ส<00:01.00>วัส<00:01.50>ดี
+[00:03.00]<00:03.00>ko <00:03.50>n <00:04.00>ni
+[00:06.00]<00:06.00>จ้ะ
+1
+00:00:00,500 --> 00:00:02,000
+สวัสดี
+
+2
+00:00:03,000 --> 00:00:04,500
+ko n ni
+
+3
+00:00:06,000 --> 00:00:06,500
+จ้ะ
+
+สวัสดี
+ko n ni
+จ้ะ
+[ti:ฟ้าใส]
+[00:00.50]สวัสดี
+[00:03.00]ko n ni
+[00:06.00]จ้ะ
+
+-1  0 not a name for lyrics (.lrc .srt .txt): l.doc-1 
+[] unknown format: doc
+long lines end at a bar:
+ลาลาลาลาลาลาลาลาลาลาลาลาลาลาลาลา
+ลาลาลาลาลาลาลาลาลาลาลาลาลาลาลาลา
+1
+01:02:05,000 --> 01:02:05,500
+a
+

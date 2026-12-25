@@ -44,6 +44,11 @@ Project "lyricvox 1" + nl + "tempo 99999999999 90" + nl + "note 0 480 C4 a" + nl
 Project "lyricvox 1" + nl + "note 99999999999 480 C4 a" + nl
 Project "lyricvox 1" + nl + "note 0 99999999999 C4 a" + nl
 Project "lyricvox 1" + nl + "note 2147483647 480 C4 a" + nl
+' a pitch that is not one, and pitches without a name
+Project "lyricvox 1" + nl + "note 0 480 Czz a" + nl + "note 480 480 C4:4 a" + nl + "note 960 480 D4 a" + nl
+SongNew
+n = SongAddNote(0, 480, 480, "a"): n = SongAddNote(480, 480, -3, "a"): n = SongAddNote(960, 480, 127, "a")
+PRINT SongFromText(SongText$); SongNoteCount; SongNotePitch(1); SongNotePitch(2); SongNotePitch(3); " ["; SongError$; "]"
 ' seconds are counted from tick 0, wherever the first tempo stands
 Times "tempo 1920 90"
 Times "tempo 0 5" + nl + "tempo 480 100" + nl + "tempo 960 50"
@@ -96,6 +101,14 @@ FOR i = 1 TO 39000: n = SongAddNote(i * 480, 480, 60, ""): NEXT
 tm = TIMER(.001)
 n = SongLyrics(t, 1)
 PRINT "words: "; SingSyllables(t); n; " "; SongNoteLyric$(4); " "; SongNoteLyric$(5); " "; SongNoteLyric$(38999); " "; SongNoteLyric$(39000); ", quick: "; TIMER(.001) - tm < 10
+
+PRINT "-- longer than four hours"
+FOR i = 1 TO 2
+    SongNew
+    n = SongAddNote(0, 480, 60, "a"): n = SongAddNote(VAL(MID$("-9999999901999999999", i * 10 - 9, 10)), 480, 60, "a")
+    PRINT SingToWav("edges.wav"); " "; SongError$; SingSampleCount
+    SingPlan: PRINT SongError$; SingCurve(.2)
+NEXT
 
 PRINT "-- a voice that is not there"
 SongNew
@@ -157,8 +170,8 @@ VoiceBankWriteList d, "no nO mE ra"
 PRINT "analyzed"; VoiceBankAnalyze(d); "["; SongError$; "]"; VoiceBankLoad(d); "no"; CLNG(VoiceBankPitch("no")); "nO"; CLNG(VoiceBankPitch("nO")); "mE"; CLNG(VoiceBankPitch("mE"))
 
 PRINT "-- numbers outside the file"
-FOR k = 1 TO 5
-    s = LTRIM$(RTRIM$(MID$("-20 100 0 50 10        900 100 0 50 10        0 99999999 0 50 10     0 -50 -7 20 10         1E+12 1E+12 1E+12 0 0  ", (k - 1) * 23 + 1, 23)))
+FOR k = 1 TO 6
+    s = LTRIM$(RTRIM$(MID$("-20 100 0 50 10        900 100 0 50 10        0 99999999 0 50 10     0 -50 -7 20 10         1E+12 1E+12 1E+12 0 0  0 50 0 -1E+12 1E+300   ", (k - 1) * 23 + 1, 23)))
     WriteAll d + "/voice.txt", "kE = kE.wav " + s + nl
     ok = VoiceBankLoad(d)
     SongNew

@@ -1,0 +1,101 @@
+-- a script with tracks
+ 2 Low female male-40  20  1 
+1:0+480 C4 ส  1:480+480 D4 วัส  1:960+480 E4 ดี  2:0+480 A3 ra  2:480+480 B3 ra  2:960+480 C4 ra  1:1440+480 F4 la  
+track 1 goes on at 1920 track 1 
+not understood: track= meter=5/7 loud=0:x; lyrics without notes: la la
+-- the project file
+ 0  no file no such band.wav
+lyricvox 1
+voice female
+seed 1
+tone 0.5
+tempo 0 100
+meter 0 6/8
+meter 2880 3/4
+section 0 Verse 1
+section 2880 ท่อนฮุก
+set reverb 25
+set countin 2
+backing 80 -1.5 no such band.wav
+track 1 Lead
+track 2 เสียง ต่ำ
+trackvoice 2 male
+trackset 2 volume 200
+trackset 2 pan -30.5
+trackset 2 gender 0.85
+note 0 480 C4 a
+note 480 480 D4 a
+note 960 480 E4 a loud=0:50,100:120
+note 1440 480 F4 a tune=0:-100,20:0
+note 0 960 C3 ลา tune=0:-100,20:0 track=2
+-1  0  2  1  เสียง ต่ำ male-1.5  2 
+-- lines that are wrong
+ 0  not understood: meter 0 5/7 1 
+ 0  not understood: meter x 3/4 1 
+ 0  not understood: track 33 Too many 1 
+ 0  not understood: trackset 2 loudness 3 1 
+ 0  not understood: set pan 3 1 
+ 0  not understood: section 0 1 
+ 0  not understood: backing 100 0 1 
+ 0  not a track: note 0 480 C4 a track=99 2 
+ 0  not a curve: 50 2 
+-- settings
+ 1 -2  2  20  0  []
+unknown setting: fadein
+unknown setting: pan
+ 32  0  a song has 32 tracks at most
+-- a track is deleted
+ 2  2 B child 3  1  2 d
+ 1  0 []
+-- bars
+ 1  1  2  3  3  4  5  0 
+ 0  1440  2880  4000  5920  6  8  3 
+ 3  4  3 
+-- sections
+A 0  1920 Chorus 1920  2920 
+-- many notes
+ 72  74  64  65 
+ 0  0  0  0 
+ 127  127  127  127 
+1:0+120 C4 a  1:120+120 D4 b  1:480+480 E4 c  1:5000+7 E4 far  
+ 1  5  4800 do
+ 0  past the end of time
+1:0+480 C4 do  1:480+480 D4 re  1:960+480 C4 do  1:1440+480 D4 re  1:1920+480 C4 do  1:2400+480 D4 re  1:2880+480 E4 mi  1:3360+480 F4 fa  
+ 2880  2880 
+past the end of time 8 
+ 4  4 
+ 40  60  80  100 
+-- curves
+-1 0:20,50:100,100:0  0  not a curve: 0:-5000
+ 0 -1  0  0  0 0:1
+-1 []
+-- harmony
+C
+ 2 harmony 3 1 : E4 F4 G4 A4 B4 C5 D5 E5 
+male: A3 B3 C4 D4 E4 F4 G4 A4 
+C5 D5 E5 F5 G5 A5 B5 C6 
+Am: C4 E4 G4 B4 C5 D5 C5 
+ 0 an interval is 1..15 or -1..-15 0 no track 7 0 not a key: H 0 not a key: C5
+-- chords to tracks
+ 2 : G4 C4 
+E4 C5 
+C4 
+ 0 
+-- checks
+the song has no notes
+[]
+track 1: bar 0, note 8 (C4 ~): starts before the song
+track 1: bar 0, note 8 (C4 ~): holds a vowel, but there is no note before it
+track 1: bar 1, note 4 (D8 ~~): is too high for the voice
+track 1: bar 1, note 4 (D8 ~~): the lyric cannot be read
+track 1: bar 2, note 5 (G#0): cuts off note 4
+track 1: bar 2, note 5 (G#0): is too low for the voice
+track 1: bar 2, note 5 (G#0): has no lyric (it is sung as a)
+track 1: bar 2, note 6 (C4 la): starts together with note 5, only one is sung
+track 1: bar 2, note 7 (C4 la): is too short to be heard
+track 1: bar 2, note 9 (C4 สวัสดีครับ): has 4 syllables on a short note
+track 1: bar 2, note 10 (C4 桜): the lyric cannot be read
+track 2 (Bass): no voicebank in no such bank
+track 2 (Bass): has no notes
+track 2 (Bass): is silent (mute or solo)
+no backing file nothing.wav

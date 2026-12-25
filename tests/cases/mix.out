@@ -1,0 +1,49 @@
+a name changes nothing: -1 
+nor does the mixer (only one track): -1 -1 
+both sides are the same: -1 
+-- pan
+left only: -1 -1 
+half way: -1 
+middle: -1 
+half way: -1 
+right only: -1 -1 
+-- two tracks
+each in its place: -1 -1 
+the second half as loud: -1 
+muted: -1 -1 
+solo: -1 -1 
+SingCurve: -1 -1 
+one track alone: -1 -1 -1 
+ 0  no track 9
+lead: -1 -1 
+two singers: -1 
+-- a backing file
+-1  band.wav 100  3 
+it makes the sound longer: -1 
+left and right: -1 -1 -1 -1 
+nothing before it: -1 
+its start left out: -1 -1 
+bad file: -1  0  not a WAV file: bad.wav
+ 0  0  no file none.wav-1 
+-- echo, reverb, chorus
+echoes, half as loud each: -1 -1 -1 -1 -1 
+a room dies away: -1 -1 -1 -1 -1 
+a big one longer: -1 
+chorus: -1 
+-- tone controls
+  0  0 
+low  12  0 
+mid  0 -12 
+high  0  6 
+-- fades
+-1 -1 -1 -1 
+-- count-in and metronome
+two bars of three: -1  6 
+quarters, then eighths:  3  6 
+-- files
+-1  2 channels, 44100 Hz, block 4, frames 79640, size right-1
+ 2 channels, 44100 Hz, block 4, frames 11025, size right-1
+ 1 channels, 44100 Hz, block 2, frames 11025, size right-1
+ 1 channels, 44100 Hz, block 2, frames 35540, size right-1 35540 
+cannot write no such folder/x.wav
+no notes: -1  0  []
