@@ -51,9 +51,7 @@ qbit install ./lyricvox         # หรือจากสำเนาของ 
 |---|---|
 | [studio](examples/studio.bas) | ตัวแก้ไขเพลง: piano roll เนื้อร้อง ค่าของโน้ต แทร็ก เล่นเพลง ส่งออก และเครื่องมือ voicebank ติดตั้งด้วย `qbit install lyricvox formkit` |
 | [karaoke](examples/karaoke.bas) | เพลงสองเสียงประสานพร้อมวงดนตรี เนื้อร้องเปลี่ยนสีตามเพลง ในหน้าต่างของ arcadebox ติดตั้งด้วย `qbit install lyricvox arcadebox` |
-| [thai_song](examples/thai_song.bas) | เพลงไทยสั้น ๆ (เนื้อและทำนองแต่งใหม่) ร้องด้วยเสียง female |
-| [japanese_song](examples/japanese_song.bas) | เพลงญี่ปุ่นสั้น ๆ เขียนเป็นคานะและโรมะจิ ร้องด้วยเสียง child |
-| [voicebank_demo](examples/voicebank_demo.bas) | สร้าง voicebank 25 พยางค์ แล้วใช้ร้องทำนองหนึ่ง |
+| [long_song](examples/long_song.bas) | เพลงไทยเต็มเพลงยาวสามนาที (เนื้อและทำนองแต่งใหม่) มีสองท่อน ท่อนฮุกสองเสียง ท่อนเชื่อม และวงดนตรี ติดตั้งด้วย `qbit install lyricvox arcadebox` |
 | [sing_file](examples/sing_file.bas) | `sing_file song.mid out.wav` ร้องไฟล์เพลงจากบรรทัดคำสั่ง หรือเขียนเนื้อร้องพร้อมเวลา (`out.srt`) |
 
 ## สคริปต์

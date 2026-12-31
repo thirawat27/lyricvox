@@ -53,9 +53,7 @@ with [formkit](https://github.com/thirawat27/formkit).
 |---|---|
 | [studio](examples/studio.bas) | the editor: a piano roll, lyrics, note settings, tracks, playback, export, voicebank tools. `qbit install lyricvox formkit` |
 | [karaoke](examples/karaoke.bas) | a song in two voices over a band, with the words lit in time, in a window of arcadebox. `qbit install lyricvox arcadebox` |
-| [thai_song](examples/thai_song.bas) | a short Thai song (new words and tune), sung by the female voice |
-| [japanese_song](examples/japanese_song.bas) | a short Japanese song in kana and romaji, sung by the child voice |
-| [voicebank_demo](examples/voicebank_demo.bas) | makes a voicebank of 25 syllables, then sings a tune with it |
+| [long_song](examples/long_song.bas) | a whole Thai song of three minutes (new words and tune): two verses, a chorus in two voices, a bridge and a band. `qbit install lyricvox arcadebox` |
 | [sing_file](examples/sing_file.bas) | `sing_file song.mid out.wav`: sings a song file from the command line, or writes its lyrics with times (`out.srt`) |
 
 ## The script
