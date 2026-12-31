@@ -4,8 +4,9 @@
 '   qbit install lyricvox formkit
 '   qb run examples/composer.bas
 '
-' A click puts a note, dragging to the right makes it longer, a click on a note
-' takes it away. "Sing" repeats the song, and changes are heard at the next turn.
+' Click a square to put a note, click it again to take it away, drag to the right
+' to make it longer. Then press Sing: the song repeats, and what you change is
+' heard at the next turn.
 ' "Save" writes my_song.wav and my_song.lvx, which the studio opens.
 '$IMPORT:'lyricvox'
 '$IMPORT:'formkit_widgets'
@@ -13,7 +14,7 @@ CONST STEPS = 32, ROWS = 15, LAYERS = 3
 CONST SCALE = "0 2 4 5 7 9 111214161719212324" ' C major, two octaves
 ' at(layer, step) is the row of the note there, 0 for none; first is -1 where a note starts
 DIM SHARED at(1 TO LAYERS, 1 TO STEPS + 1) AS LONG, first(1 TO LAYERS, 1 TO STEPS + 1) AS LONG
-DIM SHARED words(1 TO LAYERS) AS STRING, ink(1 TO LAYERS) AS _UNSIGNED LONG, quiet(1 TO LAYERS) AS LONG
+DIM SHARED word(1 TO LAYERS) AS LONG, ink(1 TO LAYERS) AS _UNSIGNED LONG
 DIM SHARED layer AS LONG, tempo AS LONG, folder AS STRING, status AS STRING, snd AS LONG, tick AS LONG, began AS DOUBLE, lead AS DOUBLE, changed AS LONG
 DIM SHARED gx AS LONG, gy AS LONG, cw AS DOUBLE, rh AS DOUBLE, dragFrom AS LONG, dragRow AS LONG
 DIM k AS LONG, h AS LONG
@@ -21,20 +22,19 @@ DIM k AS LONG, h AS LONG
 folder = ENVIRON$("TEMP"): IF folder = "" THEN folder = ENVIRON$("TMPDIR")
 IF folder = "" THEN folder = "/tmp"
 ink(1) = _RGB32(255, 112, 146): ink(2) = _RGB32(86, 156, 255): ink(3) = _RGB32(255, 196, 61)
-words(1) = "la": words(2) = "doo": words(3) = "ah"
+word(1) = 1: word(2) = 4: word(3) = 2
 layer = 1: tempo = 110
 Tune 1, "5 5 8 - 9 8 5 - 6 6 9 - 8 - - . 5 5 8 - 10 9 8 - 7 8 9 7 8 - - ."
 Tune 2, "1 - - - 1 - 5 - 4 - - - 1 - - - 1 - - - 6 - - - 5 - - - 1 - - -"
-status = "Click the grid to put a note, drag to make it longer"
+status = "Click: a note.  Click it again: gone.  Drag to the right: longer."
 
 Form "Composer", 980, 600
 FormResizable
 FormTheme "night"
 DO WHILE FormOpen
     Heading "Composer"
-    RowWidths "2* * 110 110 110"
+    RowWidths "* 120 100 100"
     layer = SegmentBar("Female|Male|Child", layer)
-    k = tempo: tempo = SliderBar("Tempo", tempo, 60, 180, 5): IF k <> tempo THEN changed = -1
     IF snd > 0 THEN
         NextIcon "stop"
         IF PrimaryButton("Stop") THEN Halt
@@ -46,12 +46,11 @@ DO WHILE FormOpen
     IF Button("Clear") THEN ClearLayer
     NextIcon "save"
     IF Button("Save") THEN SaveSong
-    RowWidths "2* *"
-    NextId "words" + LTRIM$(STR$(layer))
-    words(layer) = TextBox("What this singer sings: la, doo, ah, mee, ooh, or kana, Thai or [phonemes], again and again", words(layer))
-    IF IsChanged THEN changed = -1
-    NextId "quiet" + LTRIM$(STR$(layer))
-    k = quiet(layer): quiet(layer) = SwitchBox("Silent", quiet(layer)): IF k <> quiet(layer) THEN changed = -1
+    RowWidths "* 320"
+    NextId "word" + LTRIM$(STR$(layer))
+    word(layer) = SegmentBar("la|ah|ooh|doo|mee", word(layer))
+    IF IsChanged THEN changed = -1: IF snd <= 0 THEN Hear 8
+    k = tempo: tempo = SliderBar("Speed", tempo, 60, 180, 5): IF k <> tempo THEN changed = -1
 
     h = SpaceBelow - 8
     IF CustomBox("grid", RoomWidth, h) THEN k = 0
@@ -134,39 +133,17 @@ FUNCTION VoiceOf$ (l AS LONG)
     VoiceOf$ = RTRIM$(MID$("femalemale  child ", l * 6 - 5, 6))
 END FUNCTION
 
-' The n-th syllable that layer l sings. The words of the hint are written as
-' sounds, other words are split by lyricvox.
-FUNCTION WordOf$ (l AS LONG, n AS LONG)
-    DIM rest AS STRING, a AS STRING, w AS STRING, count AS LONG, i AS LONG, p AS LONG
-    rest = _TRIM$(words(l)) + " "
-    DO WHILE LEN(rest)
-        p = INSTR(rest, " "): w = LEFT$(rest, p - 1): rest = MID$(rest, p + 1)
-        SELECT CASE LCASE$(w)
-            CASE "": w = ""
-            CASE "ah": w = "[a:]"
-            CASE "ooh": w = "[u:]"
-            CASE "doo": w = "[d.u:]"
-            CASE "mee": w = "[m.i:]"
-            CASE ELSE: IF LEFT$(w, 1) <> "[" THEN w = SingSplit$(w)
-        END SELECT
-        IF w <> "" THEN a = a + w + " "
-    LOOP
-    IF a = "" THEN a = "la "
-    FOR i = 1 TO LEN(a): count = count - (MID$(a, i, 1) = " "): NEXT
-    FOR i = 0 TO (n - 1) MOD count
-        p = INSTR(a, " "): w = LEFT$(a, p - 1): a = MID$(a, p + 1)
-    NEXT
-    WordOf$ = w
+FUNCTION WordOf$ (l AS LONG)
+    WordOf$ = RTRIM$(MID$("[l.a:][a:]  [u:]  [d.u:][m.i:]", word(l) * 6 - 5, 6))
 END FUNCTION
 
 SUB BuildSong
-    DIM l AS LONG, i AS LONG, k AS LONG, n AS LONG, t AS LONG
+    DIM l AS LONG, i AS LONG, k AS LONG, t AS LONG
     SongNew
     SongTempo tempo
     SongSetTitle "My song"
     FOR l = 1 TO LAYERS
         IF l = 1 THEN SongSetVoice VoiceOf$(1) ELSE t = SongAddTrack(VoiceOf$(l), VoiceOf$(l))
-        n = 0
         FOR i = 1 TO STEPS
             IF first(l, i) THEN
                 k = i + 1
@@ -174,11 +151,9 @@ SUB BuildSong
                     IF at(l, k) = 0 OR first(l, k) THEN EXIT DO
                     k = k + 1
                 LOOP
-                n = n + 1
-                t = SongAddNote((i - 1) * 240, (k - i) * 240, PitchOf(l, at(l, i)), WordOf$(l, n))
+                t = SongAddNote((i - 1) * 240, (k - i) * 240, PitchOf(l, at(l, i)), WordOf$(l))
             END IF
         NEXT
-        SongTrackSet l, "mute", -(quiet(l) <> 0)
     NEXT
     SongTrackSet 1, "pan", -15: SongTrackSet 2, "volume", 80: SongTrackSet 3, "pan", 25: SongTrackSet 3, "volume", 75
     SongSet "reverb", 20
@@ -213,7 +188,7 @@ SUB Hear (r AS LONG)
     DIM file AS STRING, n AS LONG
     SongNew
     SongSetVoice VoiceOf$(layer)
-    n = SongAddNote(0, 300, PitchOf(layer, r), WordOf$(layer, 1))
+    n = SongAddNote(0, 300, PitchOf(layer, r), WordOf$(layer))
     file = folder + "/lyricvox-note.wav"
     IF one > 0 THEN _SNDSTOP one: _SNDCLOSE one: one = 0
     IF SingToWav(file) THEN one = _SNDOPEN(file): KILL file
@@ -257,7 +232,7 @@ SUB DrawGrid
                     IF at(l, n) = 0 OR first(l, n) THEN EXIT DO
                     n = n + 1
                 LOOP
-                c = ink(l): IF l <> layer OR quiet(l) THEN c = _RGBA32(_RED32(c), _GREEN32(c), _BLUE32(c), 95)
+                c = ink(l): IF l <> layer THEN c = _RGBA32(_RED32(c), _GREEN32(c), _BLUE32(c), 95)
                 FormBox gx + (i - 1) * cw + 2, gy + (ROWS - at(l, i)) * rh + 2, (n - i) * cw - 4, rh - 4, c, 5
             END IF
         NEXT

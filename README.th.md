@@ -51,7 +51,7 @@ qbit install ./lyricvox         # หรือจากสำเนาของ 
     <td width="50%" align="center"><a href="docs/images/piano.png"><img src="docs/images/piano.png" width="100%" alt="piano"></a><br><b><a href="examples/piano.bas">piano</a></b><br>ทุกคีย์เป็นเสียงร้อง อัดและบันทึกทำนองได้</td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="docs/images/voice_lab.png"><img src="docs/images/voice_lab.png" width="100%" alt="voice_lab"></a><br><b><a href="examples/voice_lab.bas">voice_lab</a></b><br>หมุนปุ่มแล้วเห็นและได้ยินผลทันที</td>
+    <td width="50%" align="center"><a href="docs/images/voice_lab.png"><img src="docs/images/voice_lab.png" width="100%" alt="voice_lab"></a><br><b><a href="examples/voice_lab.bas">voice_lab</a></b><br>เพลงเดียวกันในเสียงยักษ์ เอลฟ์ หุ่นยนต์ กดแล้วได้ยินทันที</td>
     <td width="50%" align="center"><a href="docs/images/composer.png"><img src="docs/images/composer.png" width="100%" alt="composer"></a><br><b><a href="examples/composer.bas">composer</a></b><br>คลิกวางระดับเสียงของนักร้องสามคน แล้วฟังได้ทันที</td>
   </tr>
 </table>
@@ -63,7 +63,7 @@ qbit install ./lyricvox         # หรือจากสำเนาของ 
 | [soundboard](examples/soundboard.bas) | แผงเสียงร้อง 12 เสียง เช่น กริ่งประตู นาฬิกาปลุก หุ่นยนต์ ผี และคณะประสานเสียง เปลี่ยนเสียงและระดับเสียงได้ บันทึกเป็นไฟล์ WAV ได้ ติดตั้งด้วย `qbit install lyricvox formkit` |
 | [piano](examples/piano.bas) | เปียโนที่ทุกคีย์เป็นเสียงร้อง เล่นด้วยเมาส์หรือคีย์บอร์ด อัดทำนองแล้วให้ร้องต่อกันเป็นเพลง ติดตั้งด้วย `qbit install lyricvox formkit` |
 | [composer](examples/composer.bas) | แต่งเพลงด้วยการคลิก แต่ละแถวคือระดับเสียง ซ้อนได้สามชั้นเสียงและร้องวนให้ฟัง บันทึกเป็น WAV และไฟล์ที่เปิดต่อใน studio ได้ ติดตั้งด้วย `qbit install lyricvox formkit` |
-| [voice_lab](examples/voice_lab.bas) | ปุ่มหมุนปรับรูปปาก ลมหายใจ ไวบราโต การเลื่อนเสียง ห้องโถง เสียงสะท้อน และคอรัส พร้อมภาพคลื่นเสียงและระดับเสียง ติดตั้งด้วย `qbit install lyricvox formkit` |
+| [voice_lab](examples/voice_lab.bas) | กดปุ่มเพื่อฟังเพลงเดียวกันในเสียงยักษ์ เอลฟ์ ผี หุ่นยนต์ และอื่น ๆ มีแถบเลื่อนสี่อันไว้ปรับเสียง ติดตั้งด้วย `qbit install lyricvox formkit` |
 | [long_song](examples/long_song.bas) | เพลงภาษาอังกฤษเต็มเพลงยาวสามนาที (เนื้อและทำนองแต่งใหม่) มีสองท่อน ท่อนฮุกสองเสียง ท่อนเชื่อม และวงดนตรี ติดตั้งด้วย `qbit install lyricvox arcadebox` |
 | [round](examples/round.bas) | ทำนองเดียวร้องไล่กันสามเสียง ได้ไฟล์ WAV และ MIDI |
 | [studio](examples/studio.bas) | ตัวแก้ไขเพลง: piano roll เนื้อร้อง ค่าของโน้ต แทร็ก เล่นเพลง ส่งออก และเครื่องมือ voicebank ติดตั้งด้วย `qbit install lyricvox formkit` |
