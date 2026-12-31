@@ -54,6 +54,7 @@ with [formkit](https://github.com/thirawat27/formkit).
   </tr>
   <tr>
     <td width="50%" align="center"><a href="docs/images/voice_lab.png"><img src="docs/images/voice_lab.png" width="100%" alt="voice_lab"></a><br><b><a href="examples/voice_lab.bas">voice_lab</a></b><br>Turn a knob, see and hear what it does</td>
+    <td width="50%" align="center"><a href="docs/images/composer.png"><img src="docs/images/composer.png" width="100%" alt="composer"></a><br><b><a href="examples/composer.bas">composer</a></b><br>Click the pitches of three singers, hear it at once</td>
   </tr>
 </table>
 
@@ -63,6 +64,7 @@ with [formkit](https://github.com/thirawat27/formkit).
 |---|---|
 | [soundboard](examples/soundboard.bas) | twelve sung sounds on a board: a doorbell, an alarm, a robot, a ghost, a choir... Change the voice and the pitch, and save them as WAV files. `qbit install lyricvox formkit` |
 | [piano](examples/piano.bas) | a piano whose keys sing, for the mouse and the keyboard. It records a tune and sings it as one song. `qbit install lyricvox formkit` |
+| [composer](examples/composer.bas) | makes a song by clicking: rows are pitches, and three singers, one over the other, repeat what is drawn. Saves WAV and a project for the studio. `qbit install lyricvox formkit` |
 | [voice_lab](examples/voice_lab.bas) | knobs for mouth, breath, vibrato, glide, hall, echo and chorus, with pictures of the sound and of the pitch. `qbit install lyricvox formkit` |
 | [long_song](examples/long_song.bas) | a whole English song of three minutes (new words and tune): two verses, a chorus in two voices, a bridge and a band. `qbit install lyricvox arcadebox` |
 | [round](examples/round.bas) | one tune in three voices that come in one after the other, as WAV and MIDI |

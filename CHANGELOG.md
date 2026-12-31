@@ -15,7 +15,7 @@ All notable changes to lyricvox. The format is based on
 - Module `lyricvox_edit`: transposing, quantizing, copying and repeating parts, harmony, splitting chords, and `SongCheck$`, which lists what may not sound as meant.
 - `SingSaveWavFrom` takes a second time, to write a part of the song.
 - The studio: a window made with formkit, tracks, choosing many notes, copy and paste, redo, a loop, light colours, import and export, and a copy of unsaved work.
-- New examples: `soundboard`, `piano`, `voice_lab`, `long_song` (a whole song of three minutes with a band) and `round`.
+- New examples: `soundboard`, `piano`, `composer`, `voice_lab`, `long_song` (a whole song of three minutes with a band) and `round`.
 
 ### Changed
 
