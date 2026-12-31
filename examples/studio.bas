@@ -98,7 +98,7 @@ NEXT
 SetLook
 IF fileName = "" THEN
     fileName = "song.lvx"
-    SongScript "t110 l4 C4 ら D4 ら E4:2 ら"
+    SongScript "t110 l4 C4 la D4 la E4:2 la"
     IF status = "" THEN status = "A new song. Click the grid to add notes; F1 for help."
     Fresh
 END IF

@@ -15,13 +15,13 @@ All notable changes to lyricvox. The format is based on
 - Module `lyricvox_edit`: transposing, quantizing, copying and repeating parts, harmony, splitting chords, and `SongCheck$`, which lists what may not sound as meant.
 - `SingSaveWavFrom` takes a second time, to write a part of the song.
 - The studio: a window made with formkit, tracks, choosing many notes, copy and paste, redo, a loop, light colours, import and export, and a copy of unsaved work.
-- Examples `karaoke` and `long_song`, a whole song of three minutes with a band. `sing_file` reads songs of other programs and writes lyrics with times.
+- New examples: `soundboard`, `piano`, `voice_lab`, `long_song` (a whole song of three minutes with a band) and `round`.
 
 ### Changed
 
 - Faster: a render by about a quarter, `SingPlan` about four times. A three-minute song needs half the memory. Loading and singing with a voicebank of thousands of samples no longer slows down with their number. The samples are the same.
 - The studio needs the package formkit: `qbit install lyricvox formkit`.
-- The examples `thai_song`, `japanese_song` and `voicebank_demo` are gone; `long_song` takes their place.
+- The examples `thai_song`, `japanese_song`, `voicebank_demo` and `sing_file` are gone.
 
 ### Fixed
 
