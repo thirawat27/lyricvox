@@ -491,7 +491,7 @@ FUNCTION lvReadUst& (b AS STRING)
         ELSE
             p = INSTR(line1, "=")
             IF p > 1 THEN
-                nm = LEFT$(line1, p - 1): v = lvTrim$(MID$(line1, p + 1)): x = VAL(v)
+                nm = LEFT$(line1, p - 1): v = lvTrim$(MID$(line1, p + 1)): x = lvVal(v)
                 IF setting THEN
                     IF nm = "Tempo" THEN
                         IF lvTempoOk(x) THEN SongTempo x ELSE lvReport "a tempo outside 10..1000"
@@ -543,7 +543,7 @@ SUB lvUstVibrato (i AS LONG, s AS STRING)
     FOR k = 1 TO LEN(t)
         IF MID$(t, k, 1) = "," THEN MID$(t, k, 1) = " "
     NEXT
-    part = VAL(lvItem$(t, 1)): ms = VAL(lvItem$(t, 2)): depth = VAL(lvItem$(t, 3))
+    part = lvVal(lvItem$(t, 1)): ms = lvVal(lvItem$(t, 2)): depth = lvVal(lvItem$(t, 3))
     IF part <= 0 OR depth <= 0 OR ms <= 0 THEN lvgNote(i).vib = 0: EXIT SUB
     IF part > 100 THEN part = 100
     lvgNote(i).vib = lvClamp(depth, 0, 200): lvgNote(i).rate = lvClamp(1000 / ms, .5, 12): lvgNote(i).delay = 1 - part / 100
@@ -644,7 +644,7 @@ FUNCTION lvReadXml& (b AS STRING)
                     CASE "extend": IF inLy AND ly = "" THEN ly = "~"
                     CASE "repeat", "ending": lvReport "repeats (sung once)"
                     CASE "sound"
-                        x = VAL(lvAttr$(tg, "tempo"))
+                        x = lvVal(lvAttr$(tg, "tempo"))
                         IF x > 0 THEN
                             IF lvTempoOk(x) THEN SongTempoAt ticks, x ELSE lvReport "a tempo outside 10..1000"
                         END IF
@@ -655,22 +655,22 @@ FUNCTION lvReadXml& (b AS STRING)
                 SELECT CASE nm
                     CASE "work-title", "movement-title": IF lvgTitle = "" THEN SongSetTitle lvUnXml$(txt)
                     CASE "part-name": names = names + CHR$(10) + pid + "=" + lvTrim$(lvOneLine$(lvUnXml$(txt)))
-                    CASE "divisions": IF VAL(txt) > 0 THEN div = VAL(txt)
+                    CASE "divisions": IF lvVal(txt) > 0 THEN div = lvVal(txt)
                     CASE "beats": beats = lvTrim$(txt)
                     CASE "beat-type": unit = lvTrim$(txt)
                     CASE "time"
                         IF parts = 1 THEN
-                            IF lvMeterOk(beats + "/" + unit) THEN SongMeterAt ticks, VAL(beats), VAL(unit) ELSE lvReport "a time signature"
+                            IF lvMeterOk(beats + "/" + unit) THEN SongMeterAt ticks, lvVal(beats), lvVal(unit) ELSE lvReport "a time signature"
                         END IF
-                    CASE "chromatic": chrom = lvClamp(VAL(txt), -127, 127)
-                    CASE "octave-change": octs = lvClamp(VAL(txt), -10, 10)
+                    CASE "chromatic": chrom = lvClamp(lvVal(txt), -127, 127)
+                    CASE "octave-change": octs = lvClamp(lvVal(txt), -10, 10)
                     CASE "step": IF inNote THEN stp = lvTrim$(txt): hasPitch = -1
-                    CASE "alter": alter = lvClamp(VAL(txt), -3, 3)
-                    CASE "octave": IF inNote THEN oct = lvClamp(VAL(txt), -1, 10)
+                    CASE "alter": alter = lvClamp(lvVal(txt), -3, 3)
+                    CASE "octave": IF inNote THEN oct = lvClamp(lvVal(txt), -1, 10)
                     CASE "voice": IF inNote THEN voice1 = lvTrim$(txt)
                     CASE "text": IF inLy THEN ly = ly + lvUnXml$(txt)
                     CASE "lyric": inLy = 0
-                    CASE "duration": dur = VAL(txt)
+                    CASE "duration": dur = lvVal(txt)
                     CASE "backup": ticks = ticks - dur * lvgTpq / div: dur = 0: IF ticks < bar THEN ticks = bar
                     CASE "forward": ticks = ticks + dur * lvgTpq / div: dur = 0
                     CASE "measure": ticks = far

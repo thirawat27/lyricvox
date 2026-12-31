@@ -2137,23 +2137,23 @@ SUB SongScript (text AS STRING)
                     CASE "voice", "v": SongSetTrackVoice lvgTrNow, val1
                     CASE "title": SongSetTitle lvUnderscores$(val1)
                     CASE "seed"
-                        IF lvIsLong(val1) THEN lvgSeed = VAL(val1) ELSE odd = odd + " " + w
+                        IF lvIsLong(val1) THEN lvgSeed = lvVal(val1) ELSE odd = odd + " " + w
                     CASE "tempo"
-                        IF lvTempoOk(VAL(val1)) THEN SongTempoAt tick, VAL(val1) ELSE odd = odd + " " + w
-                    CASE "vel": lvgDVel = lvClamp(VAL(val1), 0, 127)
-                    CASE "vib": lvgDVib = lvClamp(VAL(val1), -1, 200)
-                    CASE "rate": lvgDRate = lvClamp(VAL(val1), .5, 12)
-                    CASE "delay": lvgDDelay = lvClamp(VAL(val1), 0, 1)
-                    CASE "port": lvgDPort = lvClamp(VAL(val1), 0, 1000)
-                    CASE "bend": lvgDBend = lvClamp(VAL(val1), -2400, 2400)
+                        IF lvTempoOk(lvVal(val1)) THEN SongTempoAt tick, lvVal(val1) ELSE odd = odd + " " + w
+                    CASE "vel": lvgDVel = lvClamp(lvVal(val1), 0, 127)
+                    CASE "vib": lvgDVib = lvClamp(lvVal(val1), -1, 200)
+                    CASE "rate": lvgDRate = lvClamp(lvVal(val1), .5, 12)
+                    CASE "delay": lvgDDelay = lvClamp(lvVal(val1), 0, 1)
+                    CASE "port": lvgDPort = lvClamp(lvVal(val1), 0, 1000)
+                    CASE "bend": lvgDBend = lvClamp(lvVal(val1), -2400, 2400)
                     CASE "gender", "breath", "volume", "tone"
-                        IF lvgTrNow = 1 THEN VoiceSet nm, VAL(val1) ELSE SongTrackSet lvgTrNow, nm, VAL(val1)
+                        IF lvgTrNow = 1 THEN VoiceSet nm, lvVal(val1) ELSE SongTrackSet lvgTrNow, nm, lvVal(val1)
                     CASE "pan", "reverb", "room", "echo", "echotime", "echoback", "chorus", "low", "mid", "high", "mute", "solo"
-                        SongTrackSet lvgTrNow, nm, VAL(val1)
+                        SongTrackSet lvgTrNow, nm, lvVal(val1)
                     CASE "loud": IF lvCurveOk(val1, 0, 200) THEN lvgDLoud = val1 ELSE odd = odd + " " + w
                     CASE "tune": IF lvCurveOk(val1, -2400, 2400) THEN lvgDTune = val1 ELSE odd = odd + " " + w
                     CASE "meter"
-                        IF lvMeterOk(val1) THEN SongMeterAt tick, VAL(val1), VAL(MID$(val1, INSTR(val1, "/") + 1)) ELSE odd = odd + " " + w
+                        IF lvMeterOk(val1) THEN SongMeterAt tick, lvVal(val1), lvVal(MID$(val1, INSTR(val1, "/") + 1)) ELSE odd = odd + " " + w
                     CASE "section": SongSection tick, lvUnderscores$(val1)
                     CASE "track"
                         val1 = lvTrim$(lvUnderscores$(val1))
@@ -2171,8 +2171,8 @@ SUB SongScript (text AS STRING)
                         END IF
                     CASE ELSE: bad = bad + " " + w
                 END SELECT
-            ELSEIF LEFT$(w, 1) = "t" AND LEN(w) > 1 AND INSTR("0123456789", MID$(w, 2, 1)) > 0 AND VAL(MID$(w, 2)) > 0 THEN
-                IF lvTempoOk(VAL(MID$(w, 2))) THEN SongTempoAt tick, VAL(MID$(w, 2)) ELSE odd = odd + " " + w
+            ELSEIF LEFT$(w, 1) = "t" AND LEN(w) > 1 AND INSTR("0123456789", MID$(w, 2, 1)) > 0 AND lvVal(MID$(w, 2)) > 0 THEN
+                IF lvTempoOk(lvVal(MID$(w, 2))) THEN SongTempoAt tick, lvVal(MID$(w, 2)) ELSE odd = odd + " " + w
             ELSEIF LEFT$(w, 1) = "l" AND LEN(w) > 1 AND lvLenOf(MID$(w, 2)) > 0 THEN
                 deflen = lvLenOf(MID$(w, 2))
             ELSEIF LEFT$(w, 1) = "o" AND LEN(w) = 2 AND INSTR("0123456789", MID$(w, 2, 1)) > 0 THEN
@@ -2382,29 +2382,29 @@ FUNCTION lvExtraLine& (w AS STRING, rest AS STRING)
     SELECT CASE w
         CASE "meter"
             ok = lvIsNum(a) AND lvIsLong(a) AND lvMeterOk(b)
-            IF ok THEN ok = (VAL(a) >= 0)
-            IF ok THEN SongMeterAt VAL(a), VAL(b), VAL(MID$(b, INSTR(b, "/") + 1))
+            IF ok THEN ok = (lvVal(a) >= 0)
+            IF ok THEN SongMeterAt lvVal(a), lvVal(b), lvVal(MID$(b, INSTR(b, "/") + 1))
         CASE "section"
             ok = lvIsNum(a) AND lvIsLong(a) AND b <> ""
-            IF ok THEN SongSection VAL(a), MID$(rest, LEN(a) + 1)
+            IF ok THEN SongSection lvVal(a), MID$(rest, LEN(a) + 1)
         CASE "set"
             k = lvSetIndex(a): ok = (k >= 8) AND lvIsNum(b)
-            IF ok THEN SongSet a, VAL(b)
+            IF ok THEN SongSet a, lvVal(b)
         CASE "backing"
             f = lvTrim$(MID$(lvTrim$(MID$(rest, LEN(a) + 1)), LEN(b) + 1))
             ok = lvIsNum(a) AND lvIsNum(b) AND f <> ""
             ' (a file that is not there is reported when the song is rendered)
-            IF ok THEN was = lvgErr: k = SongSetBacking(f, VAL(a), VAL(b)): lvgErr = was
+            IF ok THEN was = lvgErr: k = SongSetBacking(f, lvVal(a), lvVal(b)): lvgErr = was
         CASE "track"
             ok = lvTrackOk(a)
-            IF ok THEN lvgTrName(VAL(a)) = lvTrim$(MID$(rest, LEN(a) + 1))
+            IF ok THEN lvgTrName(lvVal(a)) = lvTrim$(MID$(rest, LEN(a) + 1))
         CASE "trackvoice"
             ok = lvTrackOk(a) AND b <> ""
-            IF ok THEN lvgTrVoice(VAL(a)) = lvTrim$(MID$(rest, LEN(a) + 1))
+            IF ok THEN lvgTrVoice(lvVal(a)) = lvTrim$(MID$(rest, LEN(a) + 1))
         CASE "trackset"
             k = lvSetIndex(b): ok = (k >= 1 AND k <= 16) AND lvIsNum(lvItem$(rest, 3))
             IF ok THEN ok = lvTrackOk(a)
-            IF ok THEN SongTrackSet VAL(a), b, VAL(lvItem$(rest, 3))
+            IF ok THEN SongTrackSet lvVal(a), b, lvVal(lvItem$(rest, 3))
         CASE ELSE
             lvExtraLine& = 0: EXIT FUNCTION
     END SELECT
@@ -2488,26 +2488,26 @@ FUNCTION SongFromText& (t AS STRING)
             CASE "title": lvgTitle = rest
             CASE "voice": SongSetVoice rest
             CASE "seed"
-                IF lvIsLong(rest) THEN lvgSeed = VAL(rest) ELSE lvgErr = "number out of range: " + line1
-            CASE "gender", "breath", "volume", "tone": VoiceSet w, VAL(rest)
+                IF lvIsLong(rest) THEN lvgSeed = lvVal(rest) ELSE lvgErr = "number out of range: " + line1
+            CASE "gender", "breath", "volume", "tone": VoiceSet w, lvVal(rest)
             CASE "tempo"
-                IF NOT lvTempoOk(VAL(lvItem$(rest, 2))) THEN
+                IF NOT lvTempoOk(lvVal(lvItem$(rest, 2))) THEN
                     lvgErr = "tempo out of range (10 to 1000): " + line1
                 ELSEIF NOT lvIsLong(lvItem$(rest, 1)) THEN
                     lvgErr = "number out of range: " + line1
                 ELSEIF lvgTmN = 0 THEN
-                    lvgTmN = 1: lvgTmTick(1) = VAL(lvItem$(rest, 1)): lvgTmBpm(1) = VAL(lvItem$(rest, 2))
+                    lvgTmN = 1: lvgTmTick(1) = lvVal(lvItem$(rest, 1)): lvgTmBpm(1) = lvVal(lvItem$(rest, 2))
                 ELSE
-                    SongTempoAt VAL(lvItem$(rest, 1)), VAL(lvItem$(rest, 2))
+                    SongTempoAt lvVal(lvItem$(rest, 1)), lvVal(lvItem$(rest, 2))
                 END IF
             CASE "note"
                 a = lvItem$(rest, 3)
                 ok = lvIsNum(lvItem$(rest, 1)) AND lvIsNum(lvItem$(rest, 2)) AND (lvIsNum(a) OR lvPitchOf(a, 4) >= 0)
                 IF NOT ok THEN lvgErr = "not a note: " + line1: EXIT SELECT
                 ok = lvIsLong(lvItem$(rest, 1)) AND lvIsLong(lvItem$(rest, 2)) AND lvIsLong(a)
-                IF ok THEN ok = (VAL(lvItem$(rest, 1)) + VAL(lvItem$(rest, 2)) <= 2147483647)
+                IF ok THEN ok = (lvVal(lvItem$(rest, 1)) + lvVal(lvItem$(rest, 2)) <= 2147483647)
                 IF NOT ok THEN lvgErr = "number out of range: " + line1: EXIT SELECT
-                v = lvPitchOf(a, 4): IF v < 0 THEN v = VAL(a)
+                v = lvPitchOf(a, 4): IF v < 0 THEN v = lvVal(a)
                 a = lvItem$(rest, 4)
                 IF a = "_" THEN a = ""
                 DO
@@ -2515,7 +2515,7 @@ FUNCTION SongFromText& (t AS STRING)
                     IF p = 0 THEN EXIT DO
                     a = LEFT$(a, p - 1) + " " + MID$(a, p + 2)
                 LOOP
-                n = SongAddNote(VAL(lvItem$(rest, 1)), VAL(lvItem$(rest, 2)), v, a)
+                n = SongAddNote(lvVal(lvItem$(rest, 1)), lvVal(lvItem$(rest, 2)), v, a)
                 lvgNote(n).vel = 100: lvgNote(n).vib = -1: lvgNote(n).rate = 5.5
                 lvgNote(n).delay = .3: lvgNote(n).port = 60: lvgNote(n).bend = 0
                 q = 1
@@ -2527,9 +2527,9 @@ FUNCTION SongFromText& (t AS STRING)
                             CASE "loud", "tune"
                                 ok = SongSetCurve(n, LEFT$(a, p - 1), MID$(a, p + 1))
                             CASE "track"
-                                IF lvTrackOk(MID$(a, p + 1)) THEN lvgNote(n).track = VAL(MID$(a, p + 1)) ELSE lvgErr = "not a track: " + line1
+                                IF lvTrackOk(MID$(a, p + 1)) THEN lvgNote(n).track = lvVal(MID$(a, p + 1)) ELSE lvgErr = "not a track: " + line1
                             CASE ELSE
-                                SongSetParam n, LEFT$(a, p - 1), VAL(MID$(a, p + 1))
+                                SongSetParam n, LEFT$(a, p - 1), lvVal(MID$(a, p + 1))
                         END SELECT
                     END IF
                 NEXT
@@ -2564,9 +2564,21 @@ FUNCTION lvIsNum& (s AS STRING)
     IF s <> "" THEN lvIsNum& = (INSTR("0123456789-+.", LEFT$(s, 1)) > 0)
 END FUNCTION
 
+' The number at the start of s, which came from a file or a script; 0 for a &H
+' number too long for a whole number, which stops the program with error 6 in VAL.
+FUNCTION lvVal# (s AS STRING)
+    DIM i AS LONG
+    IF LEN(s) > 18 THEN
+        i = 1
+        DO WHILE i < LEN(s) AND (ASC(s, i) = 32 OR ASC(s, i) = 9): i = i + 1: LOOP
+        IF ASC(s, i) = 38 THEN EXIT FUNCTION
+    END IF
+    lvVal# = VAL(s)
+END FUNCTION
+
 ' -1 when the number in s fits in a LONG.
 FUNCTION lvIsLong& (s AS STRING)
-    lvIsLong& = (VAL(s) >= -2147483648# AND VAL(s) <= 2147483647#)
+    lvIsLong& = (lvVal(s) >= -2147483648# AND lvVal(s) <= 2147483647#)
 END FUNCTION
 
 ' The whole of a file as a string; "" with SongError when it cannot be read.
@@ -4307,7 +4319,7 @@ FUNCTION VoiceBankLoad& (folder AS STRING)
             IF LCASE$(a) = "name" THEN
                 lvgBkName = rest
             ELSEIF lvItem$(rest, 1) <> "" THEN
-                lvBankPut a, lvItem$(rest, 1), VAL(lvItem$(rest, 2)), VAL(lvItem$(rest, 3)), VAL(lvItem$(rest, 4)), VAL(lvItem$(rest, 5)), VAL(lvItem$(rest, 6))
+                lvBankPut a, lvItem$(rest, 1), lvVal(lvItem$(rest, 2)), lvVal(lvItem$(rest, 3)), lvVal(lvItem$(rest, 4)), lvVal(lvItem$(rest, 5)), lvVal(lvItem$(rest, 6))
             END IF
         END IF
     LOOP

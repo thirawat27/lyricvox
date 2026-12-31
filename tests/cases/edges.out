@@ -36,6 +36,11 @@ seed 1
 -1  1  90  0  667  1333  0  667 
 -1  [one two three  note 0 480 C4 x] [a bank] 0 -1  []
 []-1  [ka n] [a b] [a_b] [] 2000000003 
+-- numbers too long for VAL
+-1  1  1  120  []
+seed=&H11111111111111111 tempo=&H11111111111111111 vel=&H11111111111111111 pan=&H11111111111111111 C4 a -> 1 at 120 bpm: C4=a [not understood: tempo=&H11111111111111111]
+-1 
+-1 
 -- sorting
 out of order: 0 
 -- long lyrics

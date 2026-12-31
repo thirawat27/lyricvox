@@ -27,6 +27,7 @@ All notable changes to lyricvox. The format is based on
 - The compile warning about an unused variable in the module.
 - A project file: a pitch that is not one (`Czz`, `C4:4`) is reported in `SongError$`; it was sung as the lowest note. A pitch below 0 or above 131 is read back as it was saved.
 - A voicebank with a very large preutterance or overlap in `voice.txt` no longer stops the program with error 6.
+- A `&H` number that is too long, in a project file, a script, a MusicXML file or `voice.txt`, counts as 0; it stopped the program with error 6.
 - A song of more than four hours (a wrong number in a project file) is not rendered, and `SongError$` says so; the program stopped with error 7, out of memory.
 
 ### Upgrading

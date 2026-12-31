@@ -2,6 +2,7 @@
 ' headers, voicebanks with odd numbers and names, folders that are not there.
 ' Every sound file is made here.
 '$IMPORT:'lyricvox'
+'$IMPORT:'lyricvox_files'
 $CONSOLE:ONLY
 DIM i AS LONG, k AS LONG, n AS LONG, ok AS LONG, t AS STRING, s AS STRING, nl AS STRING, d AS STRING
 DIM pcm AS STRING, fmt AS STRING, bad AS LONG, x AS SINGLE, tm AS DOUBLE
@@ -67,6 +68,19 @@ n = SongAddNote(2000000003, 480, 60, "a_b")
 n = SongAddNote(2000000483, 480, 60, "")
 SongSaveFile "edges.lvx"
 PRINT "["; SongError$; "]"; SongLoad("edges.lvx"); " ["; SongNoteLyric$(1); "] ["; SongNoteLyric$(2); "] ["; SongNoteLyric$(3); "] ["; SongNoteLyric$(4); "]"; SongNoteStart(3)
+
+PRINT "-- numbers too long for VAL"
+t = "&H11111111111111111"
+Project "lyricvox 1" + nl + "seed " + t + nl + "gender " + t + nl + "note 0 480 C4 a vel=" + t + nl
+Script "seed=" + t + " tempo=" + t + " vel=" + t + " pan=" + t + " C4 a"
+n = FREEFILE
+OPEN "long.musicxml" FOR OUTPUT AS #n
+PRINT #n, "<score-partwise><part id='P1'><measure><attributes><divisions>" + t + "</divisions></attributes><note><pitch><step>C</step><octave>" + t + "</octave></pitch><duration>1</duration></note></measure></part></score-partwise>"
+CLOSE #n
+PRINT SongImport("long.musicxml")
+IF NOT _DIREXISTS("longbank") THEN MKDIR "longbank"
+OPEN "longbank/voice.txt" FOR OUTPUT AS #n: PRINT #n, "a = a.wav " + t + " 1 1 1 1": CLOSE #n
+PRINT VoiceBankLoad("longbank"); SongError$
 
 PRINT "-- sorting"
 ' equal notes keep their order
